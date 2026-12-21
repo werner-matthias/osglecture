@@ -1,0 +1,5 @@
+Tests
+   The PDF-based visual tests (testfiles/*.pvt and *.tpf) are not part of
+   this upload: their reference PDFs depend on the PDF engine and are not
+   reliable outside the project's CI. They are in the project's GitHub
+   repository and can be built and run there if needed.

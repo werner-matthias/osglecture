@@ -1,3 +1,4 @@
 Notes for the CTAN team and the TeX distribution maintainers
 
-The untagged tree also works with older TeX Live releases; tagging needs TeX Live 2025 or later.
+The untagged tree also works with older TeX Live releases, but are kind of pointless.
+Tagging needs TeX Live 2025 or later.

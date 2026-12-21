@@ -4,5 +4,4 @@ directly as a nested list of readable text, so the visual indentation and option
 file-type icons complement rather than replace the document structure.
 
 tagdirtree was originally included in the osglecture bundle. Since it can run
-independently, it is now released as a separate package, so that it can be installed
-without the rest of the bundle.
+independently, it is now released as a separate package.

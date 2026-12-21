@@ -318,6 +318,21 @@ local function needs_pdf_tag_support(unit)
   return false
 end
 
+-- True when the repository holds PDF-based visual tests (*.pvt, *.tpf) of the
+-- unit; they stay out of the CTAN upload (see build.lua, copyctan).
+local function has_visual_tests(unit)
+  for _, entry in ipairs(members(unit)) do
+    local handle = io.popen("git ls-files -- '" .. entry.name
+      .. "/testfiles/*.pvt' '" .. entry.name .. "/testfiles/*.tpf'")
+    local listing = handle and handle:read("*a") or ""
+    if handle then handle:close() end
+    if listing:find("%S") then
+      return true
+    end
+  end
+  return false
+end
+
 local function bundle_release_date()
   local readme = packages.read_file("README.md") or ""
   local date = readme:match(
@@ -383,6 +398,9 @@ function M.uploadconfig(unit)
     end
     if needs_pdf_tag_support(unit) then
       table.insert(parts, trim_end(packages.read_file("ctan/fragments/test-support-note.txt") or ""))
+    end
+    if has_visual_tests(unit) then
+      table.insert(parts, trim_end(packages.read_file("ctan/fragments/test-visual-note.txt") or ""))
     end
     if not unit.bundle then
       local fragment = "ctan/fragments/context-"
