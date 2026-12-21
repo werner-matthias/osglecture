@@ -90,7 +90,7 @@ local modules = {
   { name = "langselect",       
     ctanpkg = "langselect",
     files = { "langselect/langselect.dtx" },
-    lua = ':full_moon:,
+    lua = ':full_moon:',
     topic = { "multilingual", "cond-comp" }
   },
   { name = "osgstyler",
