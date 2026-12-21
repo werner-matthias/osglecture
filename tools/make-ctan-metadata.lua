@@ -9,6 +9,8 @@
 --   texlua tools/make-ctan-metadata.lua --matrix          the dependency matrix of the register
 --   texlua tools/make-ctan-metadata.lua --check [<unit>]  missing texts, field limits;
 --                                                         exit status 1 on any problem
+--   texlua tools/make-ctan-metadata.lua --topics [<unit>] topic keys against CTAN's list
+--                                                         (needs curl and network access)
 
 local metadata = dofile("tools/ctan-metadata.lua")
 
@@ -82,6 +84,38 @@ elseif command == "--check" then
   end
   print("CTAN submission data is complete")
 
+elseif command == "--topics" then
+  -- Kept apart from --check, which must work offline.
+  local handle = io.popen("curl -fsS https://ctan.org/json/2.0/topics")
+  local json = handle and handle:read("a") or ""
+  if handle then handle:close() end
+  local valid, count = { }, 0
+  for key in json:gmatch('"key"%s*:%s*"([^"]+)"') do
+    valid[key] = true
+    count = count + 1
+  end
+  if count == 0 then
+    fail("could not read the topic list from ctan.org")
+  end
+  local bad = 0
+  for _, unit in ipairs(units_for(name)) do
+    local label = unit.ctanpkg or unit.name
+    if not unit.topic or #unit.topic == 0 then
+      print(label .. ": no topics")
+      bad = bad + 1
+    end
+    for _, key in ipairs(unit.topic or { }) do
+      if not valid[key] then
+        print(label .. ": unknown topic key '" .. key .. "'")
+        bad = bad + 1
+      end
+    end
+  end
+  if bad > 0 then
+    os.exit(1)
+  end
+  print("All topic keys are known to CTAN")
+
 else
-  fail("usage: make-ctan-metadata.lua --list | --show <unit> | --deps [<unit>] | --matrix | --check [<unit>]")
+  fail("usage: make-ctan-metadata.lua --list | --show <unit> | --deps [<unit>] | --matrix | --check [<unit>] | --topics [<unit>]")
 end

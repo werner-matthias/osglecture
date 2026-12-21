@@ -6,7 +6,7 @@
 * `make-ctan-readme.lua`: derives the CTAN README (`ctan/README.md`) from `README.md`;
   run by `l3build tag`, checked by `l3build ctan` (`--check`)
 * `make-ctan-metadata.lua`: shows and validates the CTAN submission data of each release unit
-  (`--list`, `--show <unit>`, `--deps [<unit>]`, `--matrix`, `--check [<unit>]`: missing texts, field limits, matrix consistency)
+  (`--list`, `--show <unit>`, `--deps [<unit>]`, `--matrix`, `--check [<unit>]`: missing texts, field limits, matrix consistency; `--topics [<unit>]`: topic keys against CTAN's list, needs network)
 * `make-package-readmes.lua`: writes the generated "Dependencies" section of each package
   README.md from the dependency matrix; run by `l3build tag`, checked before `l3build ctan` (`--check`)
 * `ctan-metadata.lua`: library composing a unit's `uploadconfig` from the register
