@@ -46,38 +46,59 @@
 -- the single $VERSION in OSGDocMk::Version instead (see the `extractor`
 -- entry below).
 local modules = {
-  { name = "osglecture",       ctanpkg = "osglecture", bundle = "osglecture",
+  { name = "osglecture",       
+    ctanpkg = "osglecture", 
+    bundle = "osglecture",
     files = {
       "osglecture/osglecture.dtx",
       "osglecture/osglecture-adapters.dtx",
       "osglecture/osglecture-profiles.dtx",
-  },
+    },
     lua = ':full_moon:',
     -- Vendored third-party code: toml2lua (MIT) and TOML::Tiny (same terms
     -- as Perl 5: Artistic 1.0 or GPL 1 or later).
     license = { "lppl1.3c", "mit", "artistic", "gpl1+" },
-    topic = { "presentation", "course-material", "subdocs", "accessible",
-              "tagged-pdf", "multilingual" },
-    examples = { "series-classic", "series-modern" } },
-  { name = "osgmodes", ctanpkg = "osgmodes",
+    topic = { "presentation", "course-material", "subdocs", "multilingual" },
+    examples = { "series-classic", "series-modern" }
+  },
+  { name = "osgmodes", 
+    ctanpkg = "osgmodes",
     files = { "osgmodes/osgmodes.dtx" },
-    lua = ':full_moon:' },
-  { name = "osgdocmk", ctanpkg = "osgdocmk", bundle = "osglecture",
+    lua = ':full_moon:',
+    topic = {  "cond-comp", "class-supp" },
+  },
+  { name = "osgdocmk", 
+    ctanpkg = "osgdocmk", 
+    bundle = "osglecture",
     files = { "osgdocmk/scripts/lib/OLLM/Version.pm" },
     lua = ':white_circle:',
-    extractor = "perl_version" },
-  { name = "tagpax", ctanpkg = "tagpax", files = { "tagpax/source/tagpax.dtx" },
-    lua = ':full_moon:' },
-  { name = "tagdirtree",       ctanpkg = "tagdirtree",
+    extractor = "perl_version" 
+  },
+  { name = "tagpax", 
+    ctanpkg = "tagpax", 
+    files = { "tagpax/source/tagpax.dtx" },
+    lua = ':full_moon:',
+    topic = { "tagged-pdf", "accessible", "pdfprocess" }
+  },
+  { name = "tagdirtree",
+    ctanpkg = "tagdirtree",
     files = { "tagdirtree/tagdirtree.dtx" },
     note = "The incompatibility for TL 2024 refers to tagging only; the untagged tree is okay.",
-    lua = ':new_moon:' },
-  { name = "langselect",       ctanpkg = "langselect",
+    lua = ':new_moon:',
+    topic = { "tagged-pdf", "accessible", "list" }
+  },
+  { name = "langselect",       
+    ctanpkg = "langselect",
     files = { "langselect/langselect.dtx" },
-    lua = ':full_moon:' },
-  { name = "osgstyler",        ctanpkg = "osgstyler",
+    lua = ':full_moon:,
+    topic = { "multilingual", "cond-comp" }
+  },
+  { name = "osgstyler",
+    ctanpkg = "osgstyler",
     files = { "osgstyler/osgstyler.dtx" },
-    lua = ':first_quarter_moon:' },
+    lua = ':first_quarter_moon:',
+    topic = { "colour", "decoration", "font-sel", "class-supp" },
+  },
   -- Neither lttalk-themeengine nor lttalk-theme-tuc-2019 touches Lua in
   -- its own code, but each unconditionally \RequirePackage{}s a package
   -- that only degrades without Lua (osgstyler directly;
@@ -85,29 +106,47 @@ local modules = {
   -- hard dependency's Lua requirement is the using package's own, so
   -- both carry :first_quarter_moon: rather than :new_moon: here
   -- (development-docs/CTAN-SPLIT.md, Abschnitt 6).
-  { name = "lttalk-themeengine",          ctanpkg = "lttalk-themeengine",
+  { name = "lttalk-themeengine",          
+    ctanpkg = "lttalk-themeengine",
     files = { "lttalk-themeengine/lttalk-themeengine.dtx" },
-    lua = ':first_quarter_moon:' },
-  { name = "lttalk-theme-tuc-2019", ctanpkg = "lttalk-theme-tuc-2019",
+    lua = ':first_quarter_moon:',
+    topic = { "ltx-talk", "presentation", "font-sel"},
+  },
+  { name = "lttalk-theme-tuc-2019", 
+    ctanpkg = "lttalk-theme-tuc-2019",
     files = { "lttalk-theme-tuc-2019/lttalk-theme-tuc-2019.dtx" },
     lua = ':first_quarter_moon:',
+    topic = { "ltx-talk", "presentation"},
     -- Images used only by this theme's example and tests; it is the sole
     -- owner of images/logos for the purposes of a CTAN export (see
     -- development-docs/CTAN-SPLIT.md, Abschnitt 12).
-    owns_support = { "images/logos" } },
-  { name = "ansiterm",         ctanpkg = "ansiterm",
+    owns_support = { "images/logos" }
+  },
+  { name = "ansiterm",
+    ctanpkg = "ansiterm",
     files = { "ansiterm/ansiterm.dtx" },
     lua = ':full_moon:',
-    note = "The incompatibility for TL 2025 refers to tagging only; the basis features are okay." },
-  { name = "osglistings",      ctanpkg = "osglistings",
+    topic = { "verbatim", "comp-sci" },
+    note = "The incompatibility for TL 2025 refers to tagging only; the basis features are okay."
+  },
+  { name = "osglistings",      
+    ctanpkg = "osglistings",
     files = { "osglistings/osglistings.dtx" },
-    lua = ':full_moon:' },
-  { name = "semcat",           ctanpkg = "semcat",
+    lua = ':full_moon:',
+    topic = { "verbatim", "listing", "comp-sci", "decoration" }
+  },
+  { name = "semcat",
+    ctanpkg = "semcat",
     files = { "semcat/semcat.dtx" },
-    lua = ':full_moon:' },
-  { name = "osgdoc",           ctanpkg = "osgdoc",
+    lua = ':full_moon:',
+    topic = { "markup", "decoration" }
+  },
+  { name = "osgdoc",        
+    ctanpkg = "osgdoc",
     files = { "osgdoc/osgdoc.dtx" },
-    lua = ':first_quarter_moon:' },
+    lua = ':first_quarter_moon:',
+    topic = {"package-doc", "doc-supp" }
+  }
 }
 
 -- The dependency matrix: one row per direct dependency of a module on
