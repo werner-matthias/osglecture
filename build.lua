@@ -775,6 +775,27 @@ if not is_module and target_list and target_list.ctan then
       return 1
     end,
   }
+
+  -- Counterpart of ctanall for the upload target.  The options (--email,
+  -- --dry-run, ...) are passed on to every module run by l3build's call().
+  -- The zip files must exist already; every unit is attempted even if an
+  -- earlier one is rejected, so that one validation run reports all problems.
+  if target_list.upload then
+    target_list.uploadall = {
+      desc = "Uploads the bundle and every standalone package to CTAN",
+      bundle_func = function(names)
+        local errorlevel = upload(names)
+        for _, name in ipairs(standalone_modules()) do
+          errorlevel = errorlevel + call({ name }, "upload")
+        end
+        return errorlevel == 0 and 0 or 1
+      end,
+      func = function()
+        print("Run 'l3build uploadall' from the bundle root")
+        return 1
+      end,
+    }
+  end
 end
 
 --[[
