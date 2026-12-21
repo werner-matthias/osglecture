@@ -1,9 +1,9 @@
 --[[
   Package: ansiterm
   Date:
-  2026-08-26
+  2026-12-21
   Version:
-  v0.2.1
+  v0.3.0
 ]]
 --<*lua>
 local M = {}

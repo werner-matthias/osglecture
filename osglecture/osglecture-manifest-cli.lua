@@ -2,9 +2,9 @@
   Package: osglecture
   Module: osglecture-manifest-cli.lua
   Date:
-  2026-10-05
+  2026-12-21
   Version:
-  v0.6.0
+  v0.7.0
   Description:
   texlua entry point for osgdocmk: exposes osglecture-manifest.lua and
   osglecture-series-index.lua as a line-oriented command, so osgdocmk calls the

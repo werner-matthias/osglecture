@@ -2,9 +2,9 @@
 --[[
   Package: osglistings
   Date:
-  2026-08-28
+  2026-12-21
   Version:
-  v0.1.0
+  v0.2.0
 ]]
 --<*lua>
 -- Standalone staleness check for an osglistings remote-source cache.

@@ -45,19 +45,19 @@ The following table lists the versions of the modules and their use of Lua.
 
 | Module | Version | Date | Files | Lua |
 | --- | --- | --- | --- | :---: |
-| osglecture | v0.6.0 | 2026-10-05 | 24 | 🌕 |
-| osgmodes | v0.5.1 | 2026-09-27 | 2 | 🌕 |
-| osgdocmk | v0.15.0 | n/a | 1 | ⚪ |
-| tagpax | v0.8.6 | 2026-10-22 | 2 | 🌕 |
-| tagdirtree | v0.1.0 | 2026-09-14 | 1 | 🌑 |
-| langselect | v1.1.3 | 2026-09-18 | 1 | 🌕 |
-| osgstyler | v0.2.0 | 2026-08-24 | 2 | 🌓 |
-| lttalk-themeengine | v0.5.3 | 2026-10-05 | 15 | 🌓 |
-| lttalk-theme-tuc-2019 | v0.5.1 | 2026-08-24 | 1 | 🌓 |
-| ansiterm | v0.2.1 | 2026-08-26 | 1 | 🌕 |
-| osglistings | v0.1.0 | 2026-08-28 | 1 | 🌕 |
+| osglecture | v0.7.0 | 2026-12-21 | 24 | 🌕 |
+| osgmodes | v0.6.0 | 2026-12-21 | 2 | 🌕 |
+| osgdocmk | v0.16.0 | n/a | 1 | ⚪ |
+| tagpax | v0.9.0 | 2026-12-21 | 2 | 🌕 |
+| tagdirtree | v0.2.0 | 2026-12-21 | 1 | 🌑 |
+| langselect | v1.2.0 | 2026-12-21 | 1 | 🌕 |
+| osgstyler | v0.3.0 | 2026-12-21 | 2 | 🌓 |
+| lttalk-themeengine | v0.6.0 | 2026-12-21 | 15 | 🌓 |
+| lttalk-theme-tuc-2019 | v0.6.0 | 2026-12-21 | 1 | 🌓 |
+| ansiterm | v0.3.0 | 2026-12-21 | 1 | 🌕 |
+| osglistings | v0.2.0 | 2026-12-21 | 1 | 🌕 |
 | semcat | v0.3.0 | 2026-08-31 | 2 | 🌕 |
-| osgdoc | v0.5.0 | 2026-09-08 | 2 | 🌓 |
+| osgdoc | v0.6.0 | 2026-12-21 | 2 | 🌓 |
 
 ## Installation
 Install the bundle with the package manager of your TeX distribution.

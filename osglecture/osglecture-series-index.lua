@@ -2,9 +2,9 @@
   Package: osglecture
   Module: osglecture-series-index.lua
   Date:
-  2026-10-05
+  2026-12-21
   Version:
-  v0.6.0
+  v0.7.0
   Description:
   doctype-specific physical series index
 ]]

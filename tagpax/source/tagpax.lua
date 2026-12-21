@@ -1,9 +1,9 @@
 --[[
   Package: tagpax
   Date:
-  2026-10-22
+  2026-12-21
   Version:
-  v0.8.6
+  v0.9.0
   Description:
   semantic tagged-PDF extractor
 ]]
