@@ -1,6 +1,6 @@
 # CTAN-Aufspaltung – Design
 
-**Status:** Entwurf
+**Status:** umgesetzt; Paketnamen von CTAN und TeXLive bestätigt
 **Gegenstand:** Zerlegung des osglecture-Bundles in CTAN-taugliche Einzelpakete
 **Ausgangsbasis:** osglecture-Bundle, CTAN-Release 2026-10-23; TeXLive-Rückmeldung
 zur Aufnahme
@@ -23,9 +23,8 @@ Tooling-Infrastruktur. Die Bundle-Zugehörigkeit darf laut CTAN weiterhin in
 der Dokumentation erwähnt werden, ist aber kein Bauartefakt mehr – mit
 einer Ausnahme (Abschnitt 3).
 
-Dieses Dokument hält den aktuellen Entwurfsstand fest. Es ersetzt keine
-Abstimmung mit CTAN/TL zu den tatsächlichen Paketnamen; die Namen hier sind
-der Arbeitsstand aus der Planungsdiskussion, nicht final bestätigt.
+Dieses Dokument hält Entwurf und Umsetzungsstand der Aufspaltung fest. Die
+Paketnamen sind mit CTAN und TeXLive abgestimmt und bestätigt.
 
 ## 2. Zielbild: die Pakete
 
@@ -42,6 +41,7 @@ der Arbeitsstand aus der Planungsdiskussion, nicht final bestätigt.
 | `osgstyler` | `osgstyler` | 🌓 | `tex/luatex/osgstyler` | nein |
 | `semcat` | `semcat` | 🌕 | `tex/luatex/semcat` | nein (absorbiert `tagbridge`) |
 | `osgdoc` | `osgdoc` | 🌓 | `tex/luatex/osgdoc` | nein |
+| `osglecture-modes` | **`osgmodes`** (neu) | 🌕 | `tex/luatex/osgmodes` | nein |
 | `lttheme` | **`lttalk-themeengine`** (neu) | 🌓² | `tex/luatex/lttalk-themeengine` | nein |
 | `lttheme-tuc-2019` | **`lttalk-theme-tuc-2019`** (neu) | 🌓² | `tex/luatex/lttalk-theme-tuc-2019` | nein |
 | `tagbridge` | *entfällt* | – | – | geht in `semcat` auf |
@@ -55,7 +55,7 @@ dem Namen des Formats. Bitte gegenprüfen, falls etwas anderes gemeint war.
 über `lttalk-themeengine`), das selbst 🌓 ist – eine harte Abhängigkeit
 vererbt ihre Lua-Anforderung an das abhängige Paket (Abschnitt 6).
 
-Elf eigenständige Pakete plus die Bundle-Einheit `osglecture`+`osgdocmk`
+Elf eigenständige Pakete (einschließlich `osgmodes`) plus die Bundle-Einheit `osglecture`+`osgdocmk`
 (die `manual-src` als Dokumentation mitführt) – zwölf Release-Einheiten
 insgesamt, wie zuvor.
 
@@ -392,7 +392,7 @@ als Zugehörigkeit:
 > `osglecture` document class; see <https://github.com/werner-matthias/osglecture>
 > for the lecture-generation project it grew out of."
 
-Umgesetzt über `ctan/fragments/context-note.txt`, eingesetzt am **Ende**
+Umgesetzt über `ctan/fragments/context-run.txt` bzw. `context-none.txt`, eingesetzt am **Ende**
 jedes `note.txt`, nie am Anfang; ebenso der letzte Absatz im generierten
 Abhängigkeitsblock (Abschnitt 10). Die Root-`README.md` bleibt die einzige
 Stelle, die die volle Paketliste als Tabelle zeigt – das ist die laut
@@ -443,19 +443,22 @@ Root-`build.lua` und `LICENSE` bleiben blockweise in jedem Paket – das ist
 normale, erwartete CTAN-Praxis (jedes Paket braucht sein eigenes
 `build.lua` und seine eigene Lizenzkopie), keine zu vermeidende Dopplung.
 
-Mechanisch als Helper in `ctan/export.lua` (neu, analog zum bestehenden
-`ctan/upload.lua`-Muster), von `copyctan()` nur konsultiert, wenn
+Mechanisch in der Root-`build.lua` (`copyctan()`), gesteuert über `owns_support`
+und `examples` im Register; nur wirksam, wenn
 `options["target"]` tatsächlich `ctan`/`upload` ist – keine zweite
 `build.lua` pro Paket.
 
 ## 13. Offene Punkte
 
-1. **Paketnamen-Liste** insgesamt steht noch unter Vorbehalt der
-   schriftlichen TL-Bestätigung (s. Abschnitt 1).
-2. **`\lttalkversion`**-Makroname bei Umsetzung von Abschnitt 5
-   gegenprüfen.
-3. Vollständige Perl-Namespace-Umbenennung (`OLLM::` → `OSGDocMk::`) ist bewusst auf später verschoben
-   (Abschnitt 3).
+1. Vollständige Perl-Namespace-Umbenennung (`OLLM::` → `OSGDocMk::`) ist
+   bewusst auf später verschoben (Abschnitt 3).
+2. Das Makro `\lttalkversion` bleibt unverändert (Abschnitt 5); `build.lua`
+   des Moduls pflegt es als Versionsnummer des Pakets.
+
+Die Paketnamen sind bestätigt. Die Paketdokumentationen (`.dtx`) beschreiben
+die Beziehung zum Projekt als „entwickelt zusammen mit der Klasse
+`osglecture`“, nicht als Bundle-Zugehörigkeit; ein Bundle im CTAN-Sinn sind
+nur `osglecture` und `osgdocmk`.
 
 Geklärt und oben eingearbeitet: 🌓-Einordnung (Abschnitt 6), `manual-src`
 (Abschnitt 2 – gehört in die Dokumentation von `osglecture`) und der

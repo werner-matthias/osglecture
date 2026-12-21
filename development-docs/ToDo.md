@@ -5,7 +5,8 @@ Featurewünsche.
 * [x] Integrationsworkflow
 * [x] tagging bei presitemize und twocolumns
 * [x] Windows bug
-* [ ] Neue Pakete (tagbridge, tagtree) in README und CI aufnehmen, Kompatibilität ermitteln.
+* [x] Neue Pakete in README und CI aufnehmen (`tagbridge` ist in `semcat` aufgegangen).
+* [ ] CTAN-Einreichung der elf neuen Pakete (Git-Tags nachziehen, `l3build ctanall`, `upload --dry-run`, `ctan/released.lua` pflegen; Ablauf in `RELEASE.md`).
 * [x] CI-Regression behoben (2026-09-27, nur Linux): der
   `\directlua`-Catcode-Lint (`.github/scripts/lint-directlua.pl`, läuft nur
   im Linux-Workflow, daher "nur Linux" -- keine echte
