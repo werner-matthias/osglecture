@@ -36,7 +36,7 @@
 \usepackage[
 languages={de,en},
 map={de=german,en=english},
-targetlang={job=4},
+targetlang={job=5},
 load babel
 ]{langselect}
 
@@ -93,17 +93,17 @@ the next frame.}
   \usepackage[fakcolor=if,funccolor=adapted]{lttalk-theme-tuc-2019}
   \uselttalktheme{tuc-2019}
 
-  \title[Kurztitel]{Titel der Präsentation}
-  \subtitle{Untertitel}
-  \author{Vorname Nachname}
-  \institute{Institut oder Professur}
-  \date{5. August 2026}
+  \title[Short title]{Presentation title}
+  \subtitle{Subtitle}
+  \author{First Last}
+  \institute{Institute or chair}
+  \date{5 August 2026}
 
   \begin{document}
   \maketitle[osg]
   \begin{frame}
-    \frametitle{Erste Folie}
-    Inhalt
+    \frametitle{First slide}
+    Content
   \end{frame}
   \end{document}
 \end{sourcecode}
@@ -138,27 +138,30 @@ does it load \pkg*{unicode-math} for the purpose.
   \usepackage[fonts=roboto]{lttalk-theme-tuc-2019}
   \uselttalktheme{tuc-2019}
 
-  % Für eigene Slots stehen semantische Rollen zur Verfügung:
-  \stylelttalkslot{mein-code}{font-slot=code,font=\small}
+  % Semantic roles are available for custom slots:
+  \stylelttalkslot{my-code}{font-slot=code,font=\small}
 \end{sourcecode}
 
 \subsection{\ldeen{Paketoptionen}{Package options}}
 
 \begin{description}[style=nextline,leftmargin=3.5cm]
   \item[\code{fakcolor=...}] \code{tuc}, \code{natwi}, \code{ma},
-    \code{mb}, \code{etit}, \code{if}, \code{wiwi}, \code{phil} oder
-    \code{hsw}; Vorgabe ist \code{tuc}.
-  \item[\code{funccolor=...}] \code{original}, \code{adapted} oder
-    \code{uniq}; Vorgabe ist \code{adapted}.
-  \item[\code{chemnitz2025}] Verwendet das Jubiläumslogo. Bei englischer
-    Dokumentsprache wird automatisch \code{tuckhseng\_white} gewählt.
-  \item[\code{fonts=...}] \code{default} belässt die Schriften der Klasse;
+    \code{mb}, \code{etit}, \code{if}, \code{wiwi}, \code{phil} \ldeen{oder}{or}
+    \code{hsw}; \ldeen{Vorgabe ist}{the default is} \code{tuc}.
+  \item[\code{funccolor=...}] \code{original}, \code{adapted} \ldeen{oder}{or}
+    \code{uniq}; \ldeen{Vorgabe ist}{the default is} \code{adapted}.
+  \item[\code{chemnitz2025}] \ldeen{Verwendet das Jubiläumslogo. Bei englischer
+    Dokumentsprache wird automatisch \code{tuckhseng\_white} gewählt.}{Uses the
+    anniversary logo. For English documents, \code{tuckhseng\_white} is selected automatically.}
+  \item[\code{fonts=...}] \ldeen{\code{default} belässt die Schriften der Klasse;
     \code{roboto} aktiviert das TUC-Schriftbündel aus Roboto für Text und
-    Überschriften, Inconsolata für Code und Fira Math für Mathematik.
+    Überschriften, Inconsolata für Code und Fira Math für Mathematik.}{
+    \code{default} retains the class fonts; \code{roboto} activates the TUC font
+    bundle: Roboto for text and headings, Inconsolata for code, and Fira Math for mathematics.}
 \end{description}
 
 \begin{sourcecode}
-  % Fakultät Informatik, angepasste Funktionsfarben, Jubiläumslogo
+  % Computer science faculty, adapted functional colors, anniversary logo
   \usepackage[
     fakcolor=if,
     funccolor=adapted,
@@ -370,13 +373,13 @@ file list; \cs*{addtucthemeleftlogo} appends one logo.}
   }
   \tucnarrowframe
   \begin{frame}
-    \frametitle{Projektfolie mit Logos}
-    Schmaler Inhalt
+    \frametitle{Project slide with logos}
+    Narrow content
   \end{frame}
 
   \tucwideframe
   \begin{frame}
-    \frametitle{Die nächste Folie nutzt wieder die volle Breite}
+    \frametitle{The next slide uses the full width again}
   \end{frame}
 \end{sourcecode}
 
@@ -424,7 +427,7 @@ außerhalb einer \code{frame}-Umgebung.}{Select the instance persistently with
 
 \subsection{\code{image}}
 \begin{sourcecode}
-  % top, center oder bottom bestimmt die vertikale Beschnittkante
+  % top, center or bottom selects the vertical crop alignment
   \settucthemetitleimage[center]{images/title-photo.jpg}
   \maketitle[image]
 \end{sourcecode}
@@ -444,7 +447,7 @@ außerhalb einer \code{frame}-Umgebung.}{Select the instance persistently with
     \code{talk} fest.}{Sets the additional logo for the \code{osg} and
     \code{talk} instances.}
 
-  \command{settucthemetitlelogoraise}[\marg{Länge}]
+  \command{settucthemetitlelogoraise}[\marg{\ldeen{Länge}{length}}]
   \ldeen{Korrigiert transparente Ränder einer Logodatei. Für das OSG-Logo ist
     \code{0.21cm}, für eng beschnittene Dateien gewöhnlich \code{0pt}
     passend.}{Compensates for transparent margins in a logo file. Use
