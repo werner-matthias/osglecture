@@ -6,6 +6,7 @@ bundle   = bundle or "osglecture"
 maindir  = maindir or "."
 
 local is_module = type(module) == "string" and module ~= ""
+local bundle_modules = { "osglecture", "osgdocmk", "manual-src" }
 
 -- Only the bundle root lists its modules.  l3build's ctan target in a module
 -- that belongs to a bundle calls bundlecheck/bundlectan for every entry of
@@ -105,12 +106,10 @@ if not is_module and target_list and target_list.upload then
   load_upload_config()
 end
 
--- The GitHub README.md is not distributed: CTAN gets the snapshot
--- ctan/README.md derived from it (tools/make-ctan-readme.lua).  Modules
--- distribute their own README.md.
--- In the CTAN copy the snapshot already is the top-level README.md.
+-- The bundle has its own package README, separate from the collection's
+-- GitHub README. Standalone modules likewise distribute their own README.
 if not is_module then
-  textfiledir = fileexists("ctan/README.md") and "ctan" or "."
+  textfiledir = fileexists("osglecture/README.md") and "osglecture" or "."
   textfiles = { "README.md" }
 end
 
@@ -129,21 +128,20 @@ if not is_module then
 end
 
 --[[
-  The CTAN package directory mirrors the repository rather than l3build's
-  flat collection: each module gets its own directory with its tracked
-  files (sources, l3build files, tests, README.md) and its
-  documentation PDFs, so "l3build check/doc/install" also work there.
+  Standalone CTAN packages contain their module at the package root. The
+  osglecture bundle retains one directory per component. Each module receives
+  an independently usable build.lua generated from its configuration and the
+  shared portable build settings.
   Git symlinks stay behind; so do development-docs/, doc/, tools/, ctan/,
   and images/ apart from images/logos (the other images serve osglecture
   projects, not the bundle), which no module copies.
-  The top-level build.lua and LICENSE come along with every package (the
-  copies are identical).  What else is shared is decided by the package
+  LICENSE comes along with every package. What else is shared is decided by the package
   register: a package ships only the example directories and the support
   directories it owns (the logos used by the lttalk-theme-tuc-2019 tests
   and example, the series examples of osglecture).  The examples of one
   standalone package live in its own examples/ directory and travel with it.
-  support/insert-pdf-tags.lua, a test-time helper, belongs to no package;
-  the notes of the packages whose tests need it say so.
+  Packages whose tests need support/insert-pdf-tags.lua receive their own
+  generated copy of that test-time helper.
   Hidden files are left out: CTAN does not accept them.  So are the
   PDF-based visual tests (*.pvt, *.tpf): their normalised reference PDFs
   are rejected by CTAN's checks, and CTAN asked to leave them out.  They
@@ -241,12 +239,37 @@ end
 
 -- What a package ships besides its own directory is decided by the register:
 -- the example directories it owns (`examples`) and the support directories
--- it owns (`owns_support`, e.g. images/logos).  The test helper
--- support/insert-pdf-tags.lua belongs to no package.  Without a register
+-- it owns (`owns_support`, e.g. images/logos). Without a register
 -- (a CTAN copy) a package ships nothing of that kind.
 local function owned_assets()
   local entry = register_entry(module)
   return (entry and entry.examples) or { }, (entry and entry.owns_support) or { }
+end
+
+-- Combine the module's own configuration with the portable build logic.
+-- Repository-only orchestration is never written to a release package.
+local function write_release_build(destination, bundled)
+  local function read(path)
+    local file = assert(io.open(path, "rb"))
+    local content = file:read("*a")
+    file:close()
+    return content
+  end
+  local module_build = read("build.lua")
+  local shared = read(maindir .. "/tools/package-build.lua")
+  local render = dofile(maindir .. "/tools/release-build.lua")
+  module_build = render(module_build, shared, bundled, module, bundle_modules)
+  local file = assert(io.open(destination .. "/build.lua", "wb"))
+  file:write(module_build)
+  file:close()
+end
+
+local function write_release_bundle_build(destination)
+  local file = assert(io.open(destination .. "/build.lua", "wb"))
+  local names = { }
+  for _, name in ipairs(bundle_modules) do table.insert(names, string.format("%q", name)) end
+  file:write('bundle = "osglecture"\nmodules = { ' .. table.concat(names, ", ") .. ' }\n')
+  file:close()
 end
 
 if is_module then
@@ -255,7 +278,9 @@ if is_module then
     local tdsdocdir = tdsdir .. "/doc/" .. tdsroot .. "/" .. bundle
     local tdssourcedir = tdsdir .. "/source/" .. tdsroot .. "/" .. bundle
     local dirname = lfs.currentdir():match("([^/\\]+)$")
-    local targetdir = pkgdir .. "/" .. dirname
+    local bundled = options["target"] == "bundlectan"
+    local targetdir = bundled and pkgdir .. "/" .. dirname or pkgdir
+    local source_target = bundled and tdssourcedir .. "/" .. dirname or tdssourcedir
     mkdir(targetdir)
     -- The mirror replaces l3build's own, flattened source directory.
     rmdir(tdsdir .. "/source/" .. moduledir)
@@ -266,13 +291,32 @@ if is_module then
     for _, path in ipairs(own) do
       table.insert(path:match("^examples/") and examplefiles or rest, path)
     end
-    local errorlevel = copy_listed(".", own, targetdir)
-      + copy_listed(".", rest, tdssourcedir .. "/" .. dirname)
+    local package_files = own
+    if bundled and module == "osglecture" then
+      package_files = { }
+      for _, path in ipairs(own) do
+        if path ~= "README.md" then table.insert(package_files, path) end
+      end
+    end
+    local errorlevel = copy_listed(".", package_files, targetdir)
+      + copy_listed(".", rest, source_target)
       + copy_listed(".", examplefiles, tdsdocdir)
-      + cp("build.lua", maindir, pkgdir)
-      + cp("build.lua", maindir, tdssourcedir)
       + cp("LICENSE", maindir, pkgdir)
       + cp("LICENSE", maindir, tdsdocdir)
+    write_release_build(targetdir, bundled)
+    write_release_build(source_target, bundled)
+    if bundled then
+      write_release_bundle_build(pkgdir)
+      write_release_bundle_build(tdssourcedir)
+    end
+    for _, name in ipairs(checksuppfiles or {}) do
+      if name == "insert-pdf-tags.lua" then
+        for _, dir in ipairs({ targetdir, source_target }) do
+          mkdir(dir .. "/support")
+          errorlevel = errorlevel + cp(name, maindir .. "/support", dir .. "/support")
+        end
+      end
+    end
     for _, name in ipairs(support) do
       errorlevel = errorlevel + copy_tracked(maindir .. "/" .. name,
         pkgdir .. "/" .. name, tdssourcedir .. "/" .. name)
@@ -319,26 +363,10 @@ if is_module then
   end
 end
 
-textfiles = textfiles or { "README.md" }
-
-unpackfiles = unpackfiles  or { "*.dtx" }
-
-stdengine    = "luatex"
-checkengines = { "luatex" }
+dofile(maindir .. "/tools/package-build.lua")
 
 -- Dokumentation
 docfiledir = docfiledir or maindir.."/doc/"
-typesetexe = "lualatex"
-typesetopts = "-interaction=nonstopmode -shell-escape --synctex=10"
-maxruns    = 3
-
-
-sourcefiles = sourcefiles or { "*.dtx" }
-typesetfiles = typesetfiles or (
-  is_module
-  and { module .. ".dtx" }
-  or { "*.dtx" }
-)
 
 cleanfiles={
     "*-cnltx*", -- artefacts from cnltx tools
@@ -474,81 +502,12 @@ if is_module then
     table.insert(typesetdeps, dependency)
   end
 
-  if module ~= "osgdoc" then
+  if module ~= "osgdoc" and fileexists("../osgdoc/build.lua") then
     add_typeset_dependency("../osgdoc")
   end
-  if module ~= "langselect" then
+  if module ~= "langselect" and fileexists("../langselect/build.lua") then
     add_typeset_dependency("../langselect")
   end
-end
-
--- It is (mainly) a luatex package
-tdsroot = tdsroot or "luatex"
-
---[[ 
-The documentation is in two languages, English and German.
-I.e., each .dtx file has to be compiled twice.
-We use langselect and get the target language from jobname.
-Thus, we need a special typeset function.  Other bilingual sources (the
-manuals of osgdocmk and of the bundle) are listed in 'bilingualfiles' and get
-<name>-en and <name>-de as jobnames in the same way.
---]]
-bilingualfiles = bilingualfiles or { }
-
-function typeset(file, dir, cmd)
-   dir = dir or "."
-   local jobnames
-   local ext = file:match("%.([^.]*)$")
-   local stem = file:match("([^/]+)%.[^.]*$")
-   local bilingual = false
-   for _, name in ipairs(bilingualfiles) do
-      if name == file:match("([^/]+)$") then
-         bilingual = true
-      end
-   end
-   print(" typeset called")
-   if ext == 'dtx' then 
-      jobnames = {module.."-en", module.."-de"}
-   elseif bilingual then
-      jobnames = {stem.."-en", stem.."-de"}
-   else
-      jobnames = {stem}
-   end
-   for _, job in ipairs(jobnames) do
-      local errorlevel
-      
-      for i = 1, typesetruns do
-	 errorlevel = tex(file, dir, cmd .. " -jobname=" .. job)
-	 if errorlevel ~= 0 then return errorlevel end
-	 
-	 if i == 1 then
-	    makeindex(job, dir, ".idx", ".ind", ".ilg", indexstyle)
-	 end
-	 
-	 if i > 1 and not rerun_needed(job, dir) then
-	    break
-	 end
-      end
-      --[[ Actually, doc() is responsible to save the results.
-	         However, it can't cope with changed file stems.
-      --]]
-      cp(job..".pdf", typesetdir, docfiledir)
-   end
-   
-  return 0
-end
-
-function rerun_needed(job, dir)
-  local log = io.open(dir .. "/" .. job .. ".log", "r")
-  if not log then return false end
-  local s = log:read("*all")
-  log:close()
-
-  return
-    s:find("Rerun to get cross%-references right") or
-    s:find("Label%(s%) may have changed") or
-    s:find("There were undefined references") or
-    s:find("Rerun LaTeX")
 end
 
 --[[
@@ -593,12 +552,6 @@ local function is_iso_date(value)
     and value:match("^%d%d%d%d%-%d%d%-%d%d$") ~= nil
 end
 
-function normalize_tagname(tagname)
-  if not tagname:match("^v") then
-    tagname = "v" .. tagname
-  end
-  return tagname
-end
 
 if is_module then
   local stdtagpre = target_list.tag.pre
@@ -635,83 +588,23 @@ else
   end
 end
 
-local function update_lua_tag(content, tagname, tagdate)
-  local updated = content:gsub(
-    "(Date:%s*\n%s*)%d%d%d%d%-%d%d%-%d%d",
-    "%1" .. tagdate
-  )
-  updated = updated:gsub(
-    "(Version:%s*\n%s*)v?[%w%.%-]+",
-    "%1" .. tagname
-  )
+function update_tag(file, content, tagname, tagdate)
+  if is_module then
+    return update_package_tag(file, content, tagname, tagdate)
+  end
+  if file ~= "README.md" then return content end
+  local iso_date = tagdate:gsub("/", "-")
+  local updated, count = content:gsub(release_date_pattern, "%1" .. iso_date .. "%3", 1)
+  if count == 0 then print("No BUNDLE RELEASE DATE marker pair found in " .. file) end
   return updated
 end
 
-function update_tag(file, content, tagname, tagdate)
-  --[[
-    l3build passes --date through without validation or normalisation.
-    We accept both common input forms and use ISO 8601 for every target.
-  ]]
-  local iso_date = tagdate:gsub("/", "-")
-
-  if not is_module then
-    if file ~= "README.md" then
-      return content
-    end
-    local updated, count = content:gsub(
-      release_date_pattern,
-      "%1" .. iso_date .. "%3",
-      1
-    )
-    if count == 0 then
-      print("No BUNDLE RELEASE DATE marker pair found in " .. file)
-    end
-    return updated
-  end
-
-  tagname = normalize_tagname(tagname)
-
-  if file:match("%.lua$") then
-    return update_lua_tag(content, tagname, iso_date)
-  end
-
-  if file:match("%.dtx$") then
-    local updated = content:gsub(
-      "(\\ProvidesExpl%a*%s*{[^}]+}%s*\n?%s*{)"
-        .. "%d%d%d%d[/-]%d%d[/-]%d%d"
-        .. "(}%s*%s*{)[^}%s]+(})",
-      "%1" .. iso_date .. "%2" .. tagname .. "%3"
-    )
-
---[[
-  Lua has no \Provides... declaration. Restrict its independent metadata
-  update to the docstrip guard so that no other embedded file becomes a
-  second source for the package version.
-  NOTE: Has to be adapted in case of several lua files.
-]]
-    updated = updated:gsub(
-      "(%%<%*lua>\n)(.-)(\n%%</lua>)",
-      function(opening, lua, closing)
-        return opening .. update_lua_tag(lua, tagname, iso_date) .. closing
-      end,
-      1
-    )
-    return updated
-  end
-
-  return content
-end
-
 -- The module table in README.md mirrors the versions in the sources, so
--- every tagging run refreshes it, then the CTAN snapshot of README.md and
--- the dependency sections of the package READMEs.
+-- every tagging run refreshes it and the dependency sections of the package
+-- READMEs.
 -- The tools expect the bundle root.
 function tag_hook(tagname, tagdate)
   local errorlevel = run(maindir, "texlua tools/update-bundle-manifest.lua")
-  if errorlevel ~= 0 then
-    return errorlevel
-  end
-  errorlevel = run(maindir, "texlua tools/make-ctan-readme.lua")
   if errorlevel ~= 0 then
     return errorlevel
   end
@@ -722,29 +615,96 @@ end
 -- manual); the standalone packages are submitted from their own directories
 -- (or all at once with 'l3build ctanall').  l3build's ctan function relays
 -- to the global `modules`, so that list is narrowed for the duration of the
--- call.  Never package a CTAN README that no longer matches README.md.
-local bundle_modules = { "osglecture", "osgdocmk", "manual-src" }
-
+-- call.
 local function ctan_of_bundle(names)
   local all_modules = modules
+  local saved_textfiledir = textfiledir
   modules = bundle_modules
   local errorlevel = 0
-  if fileexists("tools/make-ctan-readme.lua") then
-    errorlevel = run(maindir, "texlua tools/make-ctan-readme.lua --check")
-  end
-  if errorlevel == 0 and fileexists("tools/make-package-readmes.lua") then
+  if fileexists("tools/make-package-readmes.lua") then
     errorlevel = run(maindir, "texlua tools/make-package-readmes.lua --check osglecture")
   end
   if errorlevel == 0 then
+    -- The module README becomes the bundle README; its example links are
+    -- relative to the bundle root in the release archive.
+    local readme = assert(io.open("osglecture/README.md", "rb"))
+    local content = readme:read("*a"):gsub("%]%(%../examples/", "](examples/")
+    readme:close()
+    local staged = builddir .. "/bundle-readme"
+    mkdir(staged)
+    local output = assert(io.open(staged .. "/README.md", "wb"))
+    output:write(content)
+    output:close()
+    textfiledir = staged
     errorlevel = target_list.ctan.stdfunc(names)
   end
   modules = all_modules
+  textfiledir = saved_textfiledir
   return errorlevel
 end
 
 if not is_module and target_list and target_list.ctan then
   target_list.ctan.stdfunc = target_list.ctan.bundle_func
   target_list.ctan.bundle_func = ctan_of_bundle
+
+  target_list.tdscollection = {
+    desc = "Builds a TDS archive of the complete collection in ctan/",
+    bundle_func = function(names)
+      if names then
+        print("The collection archive does not accept file names")
+        return 1
+      end
+      if options["dry-run"] then
+        print("The collection archive target does not support --dry-run")
+        return 1
+      end
+      mkdir(builddir .. "/collection-tds")
+      local stage = abspath(builddir .. "/collection-tds")
+      local errorlevel = cleandir(stage)
+      if errorlevel ~= 0 then return errorlevel end
+      -- A full installation builds each module's documentation and installs
+      -- its runtime files, sources, documentation, scripts, and examples.
+      local quoted_stage = os_type == "windows" and ('"' .. stage .. '"')
+        or ("'" .. stage:gsub("'", "'\\''") .. "'")
+      errorlevel = call(modules, "install", { full = true, texmfhome = quoted_stage })
+      if errorlevel ~= 0 then return errorlevel end
+      local saved_home = options.texmfhome
+      options.texmfhome = stage
+      errorlevel = install_bundle_docs()
+      options.texmfhome = saved_home
+      if errorlevel ~= 0 then return errorlevel end
+
+      local archive = "ctan/osglecture-collection.tds.zip"
+      local zip = assert(require("l3build-zip")(archive))
+      local function matches(name, patterns)
+        for _, pattern in ipairs(patterns) do
+          if name:match(glob_to_pattern(pattern)) then return true end
+        end
+        return false
+      end
+      for _, entry in ipairs(tree(stage, "**")) do
+        if lfs.attributes(entry.cwd, "mode") ~= "directory" then
+          local path = entry.src:sub(3)
+          local name = path:match("([^/]+)$")
+          local lower = name:lower()
+          local binary = matches(name, binaryfiles) or lower:match("%.png$")
+            or lower:match("%.jpe?g$") or lower:match("%.gif$")
+          zip:add(entry.cwd, path, binary, matches(name, exefiles))
+        end
+      end
+      local ok, message = zip:close()
+      if not ok then
+        print("Could not finish " .. archive .. ": " .. tostring(message))
+        return 1
+      end
+      print("Created " .. archive)
+      return 0
+    end,
+    func = function()
+      print("Run 'l3build tdscollection' from the repository root")
+      return 1
+    end,
+  }
 
   -- The standalone packages: every module of the register that has a CTAN
   -- package of its own and is not part of the bundle.

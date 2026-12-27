@@ -49,6 +49,40 @@ jobs:
       - name: Install, locate, compile, and uninstall
         run: bash .github/scripts/install-smoke-test.sh
 
+  ctan-package-smoke:
+    name: Standalone CTAN package · ${{ matrix.module }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [tagpax, ansiterm]
+    container:
+      image: texlive/texlive:latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Ensure Python is available
+        run: command -v python3 || (apt-get update && apt-get install -y --no-install-recommends python3)
+
+      - name: Validate release build configurations
+        run: texlua tools/test-release-build.lua
+
+      - name: Build release archive
+        working-directory: ${{ matrix.module }}
+        run: l3build ctan
+
+      - name: Install documentation dependencies into a temporary TeX tree
+        run: |
+          (cd osgdoc && l3build install --texmfhome=/tmp/ctan-smoke-texmf)
+          (cd langselect && l3build install --texmfhome=/tmp/ctan-smoke-texmf)
+
+      - name: Check and build documentation from the extracted archive
+        env:
+          TEXMFHOME: /tmp/ctan-smoke-texmf
+        run: python3 tools/check-ctan-archive.py --check --doc "${{ matrix.module }}/${{ matrix.module }}-ctan.zip"
+
   test:
     name: ${{ matrix.module }} · Current TeX Live
     runs-on: ubuntu-latest

@@ -56,7 +56,7 @@ load babel
   info     = {\ldeen{Getaggte Verzeichnisbäume}{Tagged Directory-trees}},
   authors  = {Matthias Werner[matthias.werner@informatik.tu-chemnitz.de]},
   abstract={
-    \ldeen*{
+    \ldeen{
       Dieses Paket ist ein weiteres Paket zur Darstellung von Verzeichnisbäumen.
       Anders als bestehende Verzeichnisbaum-Pakete (\pkg*{dirtree},
       \pkg*{dirtreex}) zeichnet \tagdirtreepkg\ den Baum nicht als
@@ -71,7 +71,6 @@ load babel
       gemacht. Ohne Tagging bleibt es eine gewöhnliche verschachtelte
       Liste.
 
-      Das Paket wird zusammen mit der Klasse @1 entwickelt, ist aber eigenständig nutzbar.
     }{
       This package is just another package to display directory-trees.
       Unlike existing directory-tree packages (\pkg*{dirtree},
@@ -86,7 +85,6 @@ load babel
       (kind, name, note). Without tagging it remains an ordinary nested
       list.
 
-      The package is developed alongside the @1 class, but can be used on its own.
     }
   },
   url      =https://github.com/werner-matthias/osglecture,
@@ -280,12 +278,10 @@ left, with no real benefit over \cs{OsgColorName} directly.)}
       { \tagmcend \tagstructend \tag_mc_begin_pop:n { } }
   }
 
-% \ldeen*{Sprachwahl mit derselben Rückfallkette wie andernorts im
-% \cls*{osglecture}-Projekt (@1, sonst @2, sonst @3) -- beide Integrationen
+% \ldeen*{Sprachwahl mit einer Rückfallkette (@1, sonst @2, sonst @3) -- beide Integrationen
 % sind rein optional und existenzgeprüft, das Paket funktioniert
 % eigenständig auch ohne \pkg*{langselect} oder \pkg*{osglecture}, dann
-% stets auf @3.}{Language selection with the same fallback chain used
-% elsewhere in the \cls*{osglecture} project (@1, else @2, else @3) --
+% stets auf @3.}{Language selection with a fallback chain (@1, else @2, else @3) --
 % both integrations are purely optional and existence-checked, the
 % package works standalone without \pkg*{langselect} or \pkg*{osglecture}
 % too, always falling back to @3 then.}

@@ -36,8 +36,8 @@ Bundles sein Datum; beides wird beim Upload aus den Quellen gelesen
 2. **Version setzen**
    - Paket oder Modul: im Modulverzeichnis `l3build tag vX.Y.Z`. Das setzt
      Version und Datum in den Quellen und erneuert danach die
-     Modultabelle in `README.md`, den CTAN-Schnappschuss `ctan/README.md` und
-     die Abhängigkeitsabschnitte der Paket-READMEs.
+     Modultabelle in `README.md` und die Abhängigkeitsabschnitte der
+     Paket-READMEs.
    - Bundle: im Wurzelverzeichnis `l3build tag` (Datum heute) oder
      `l3build tag --date=YYYY-MM-DD`. Das Bundle wird nur getaggt, wenn sich
      Klasse, `osgdocmk` oder Handbuch geändert haben.
@@ -56,8 +56,15 @@ Bundles sein Datum; beides wird beim Upload aus den Quellen gelesen
      Wurzelverzeichnis `l3build ctan`;
    - alle: im Wurzelverzeichnis `l3build ctanall`.
    Jeder Lauf führt zuerst die Tests aus und bricht ab, wenn sie scheitern
-   oder eine generierte README (`CTAN`-Schnappschuss, Abhängigkeitsabschnitt)
+   oder ein generierter Abhängigkeitsabschnitt einer Paket-README
    nicht zum Stand passt.
+   `python3 tools/check-ctan-archive.py <archiv>...` prüft die Paketstruktur;
+   `--check` und `--doc` prüfen zusätzlich das entpackte Paket in einem
+   temporären Verzeichnis. Die jeweils benötigten Pakete müssen installiert sein.
+   Für eine manuelle Installation der gesamten Sammlung erzeugt
+   `l3build tdscollection` im Wurzelverzeichnis zusätzlich
+   `ctan/osglecture-collection.tds.zip`. Das Ziel baut die Dokumentation und
+   enthält Laufzeitdateien, Quellen und Dokumentation im TDS-Baum.
 7. **Hochladen:** `l3build upload --email=<adresse> --dry-run` lässt CTAN nur
    validieren, ohne `--dry-run` wird eingereicht (im Modulverzeichnis für ein
    Paket, im Wurzelverzeichnis für das Bundle). Eine Version auf der
@@ -71,14 +78,14 @@ Bundles sein Datum; beides wird beim Upload aus den Quellen gelesen
 |---|---|
 | `tools/packages.lua` | Register: Module, Versionsquellen, Abhängigkeitsmatrix, Lizenz, Themen, Beispiele |
 | `ctan/<paket>/` | handgeschriebene Texte: `summary.txt`, `description.html`, `announcement.txt`, `note.txt` |
-| `ctan/fragments/` | Absätze, die an jede Notiz angehängt werden (Kontext, Testhilfsskript) |
+| `ctan/fragments/` | ergänzende Hinweise für CTAN, etwa zu visuellen Tests |
 | `ctan/released.lua` | bereits akzeptierte Pakete |
 | `ctan/upload.lua` | setzt die `uploadconfig` einer Einheit aus Register und Texten zusammen |
 | `<paket>/README.md` | Paket-README mit generiertem Abschnitt „Dependencies“ |
 
 Generiert, nicht von Hand zu pflegen: Abhängigkeitsabsatz in der CTAN-Beschreibung,
-Kontext- und Dokumentations-Absatz der Notiz, Abschnitt „Dependencies“ der
-Paket-READMEs, Modultabelle in `README.md`, `ctan/README.md`.
+Dokumentations-Absatz der Notiz, Abschnitt „Dependencies“ der
+Paket-READMEs und Modultabelle in `README.md`.
 
 ## Neue Abhängigkeit oder neues Paket
 

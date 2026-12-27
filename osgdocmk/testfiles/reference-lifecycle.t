@@ -52,9 +52,16 @@ make_path($texinputs);
 # the manifest's language set into it), so the lifecycle build needs it on
 # the search path just like osgmodes.
 for my $sibling (qw(osgmodes langselect)) {
-  my $dtx = abs_path(
-    File::Spec->catfile('..', $sibling, "$sibling.dtx")
-  );
+  my $source = File::Spec->catfile('..', $sibling, "$sibling.dtx");
+  # In a release archive these are independent installed packages, not
+  # neighbouring source trees. Prefer the current sources in a checkout.
+  if (!-f $source) {
+    my $installed = `kpsewhich $sibling.sty`;
+    BAIL_OUT("$sibling.sty is not installed for the lifecycle test")
+      if $? != 0 || $installed !~ /\S/;
+    next;
+  }
+  my $dtx = abs_path($source);
   copy($dtx, File::Spec->catfile($texinputs, "$sibling.dtx")) or die $!;
   my $directory = getcwd();
   chdir $texinputs or die $!;

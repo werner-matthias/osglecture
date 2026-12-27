@@ -1,5 +1,0 @@
-Context
-   This package is developed in the course of the osglecture document class
-   and shares the same repository, see
-   https://github.com/werner-matthias/osglecture. The class does not require
-   it, and it works on its own.

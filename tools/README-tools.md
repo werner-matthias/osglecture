@@ -3,14 +3,18 @@
 * `update-bundle-manifest.lua`: check and update package versions in the README
 * `generate-placeholder-logos.py`: generated the fictional TUC placeholder logos in
   `images/logos` (needs reportlab; only for regenerating them)
-* `make-ctan-readme.lua`: derives the CTAN README (`ctan/README.md`) from `README.md`;
-  run by `l3build tag`, checked by `l3build ctan` (`--check`)
 * `make-ctan-metadata.lua`: shows and validates the CTAN submission data of each release unit
   (`--list`, `--show <unit>`, `--deps [<unit>]`, `--matrix`, `--check [<unit>]`: missing texts, field limits, matrix consistency; `--topics [<unit>]`: topic keys against CTAN's list, needs network)
 * `make-package-readmes.lua`: writes the generated "Dependencies" section of each package
   README.md from the dependency matrix; run by `l3build tag`, checked before `l3build ctan` (`--check`)
 * `ctan-metadata.lua`: library composing a unit's `uploadconfig` from the register
   (`packages.lua`) and the texts in `ctan/<unit>/`; used by `ctan/upload.lua`
+* `package-build.lua`: shared portable l3build settings, embedded in each
+  generated release build configuration
+* `release-build.lua` and `test-release-build.lua`: generate and validate the
+  standalone build configurations for all release units
+* `check-ctan-archive.py`: checks release ZIPs and can run `l3build check`
+  and `doc` from an isolated extracted package (`--check`, `--doc`)
 * `bundle-versions.lua`: library reading the module versions from the sources; used by
   `update-bundle-manifest.lua` and by `l3build gittag`
 * `legacy-osglecture-rewrites.lua`: rewrites osgbeamer-era lecture sources to the

@@ -1,24 +1,18 @@
 # OSG Lecture
 
-<!-- BEGIN GITHUB ONLY -->
 [![Linux](https://github.com/werner-matthias/osglecture/actions/workflows/tests-linux.yml/badge.svg)](https://github.com/werner-matthias/osglecture/actions/workflows/tests-linux.yml)
 [![macOS](https://github.com/werner-matthias/osglecture/actions/workflows/tests-macos.yml/badge.svg)](https://github.com/werner-matthias/osglecture/actions/workflows/tests-macos.yml)
 [![Windows](https://github.com/werner-matthias/osglecture/actions/workflows/tests-windows.yml/badge.svg)](https://github.com/werner-matthias/osglecture/actions/workflows/tests-windows.yml)
-<!-- END GITHUB ONLY -->
-<!-- CTAN ONLY
-This README describes the CTAN release @RELEASEDATE@ of the bundle.
-Sources and the current development state are available at
-<https://github.com/werner-matthias/osglecture>.
--->
 
-LaTeX bundle for generating lecture materials at the Operating Systems Group at the TU Chemnitz.
-The bundle serves two main purposes:
+A collection of LaTeX packages for generating lecture materials at the Operating Systems Group at the TU Chemnitz.
+It serves two main purposes:
 * To support an "one source, many documents" approach
 * To support accessibility (tagging)  
 
 Currently, the following packages are included:
 * **osglecture**: class to generate different materials (slides, script) from a common source (`./osglecture`)
-* **OSG Lecture Document Maker** (osgdocmk): latexmk-based build script to support creation and deploying of lecture materials (`./osgdocmk`)
+* **OSG Lecture Document Maker** (osgdocmk): latexmk-based build script to support creation and deploying of lecture
+  materials (`./osgdocmk`)[^3]
 * **osgmodes**: generalization of portable document modes in the style of beamer/ltx-talk (`./osgmodes`)
 * **langselect**:  generation of different language versions from a common source (`./langselect`)
 * **tagpax**: semantic import of tagged PDFs (`./tagpax`)
@@ -33,20 +27,19 @@ Currently, the following packages are included:
 * **osgdoc**: small wrapper for cnltx with some further support for documentation (`./osgdoc`) 
 
 > [!WARNING]
-> Although the bundle is currently in active use (or perhaps precisely because
+> Although the collection is currently in active use (or perhaps precisely because
 > it is—we're dealing with a kind of DevOps scenario here), it is explicitly under active 
 > development and is not stable.
 > 
 > In other words: APIs are subject to change.
 
 ## Modules' version and compatibility
-The bundle as a whole is identified by its release date only
-(current: <!-- BUNDLE RELEASE DATE -->2026-10-23<!-- /BUNDLE RELEASE DATE -->).
 Each module keeps its own version and may has its own compatibility dependency.
-<!-- BEGIN GITHUB ONLY -->
+At CTAN, osglecture class and osgdocmk are bundled as [OSG Lecture](https://www.ctan.org/pkg/osglecture), where the version is identified by the release date only.
+The current bundle release date is <!-- BUNDLE RELEASE DATE -->2026-10-23<!-- /BUNDLE RELEASE DATE -->.
+
 Whilst in general an up-to-date TeX installation is required, few modules are
 working with older distributions.
-<!-- END GITHUB ONLY -->
 
 In addition, OSG Lecture is a LuaLaTeX bundle ( :full_moon: ). That said, there are few package that can work without Lua in a
 degrated mode ( :first_quarter_moon: ) or don't require Lua at all ( :new_moon: ).
@@ -54,13 +47,8 @@ degrated mode ( :first_quarter_moon: ) or don't require Lua at all ( :new_moon: 
  - files generated from the same docstrip source (one `.dtx`) are expected to share one version and date. 
  - `osgdocmk` is Perl rather than a docstripped LaTeX package, so it keeps its version as the single `$VERSION` in `OLLM::Version` instead.
  -->
-<!-- BEGIN GITHUB ONLY -->
  The following table lists versions and compatibility, the `TL ...` columns show compatibility with
 recent TeXLive/MacTeX distributions ("current" = latest available image).
-<!-- END GITHUB ONLY -->
-<!-- CTAN ONLY
-The following table lists the versions of the modules and their use of Lua.
--->
 <!-- tested by the manually triggered
 [*Distribution compatibility*](.github/workflows/compatibility.yml)
 workflow.
@@ -98,12 +86,16 @@ The `TL ...` columns are read from the expectations in the workflow above;
 <!-- END MODULE VERSIONS -->
 
 ## Installation
-<!-- BEGIN GITHUB ONLY -->
 ```
 l3build check
 l3build install --full 
 ```
-This installs into your personal TeX tree (`TEXMFHOME`). The build tool `osgdocmk`
+To build a TDS archive of the complete collection instead, run
+`l3build tdscollection` from the repository root. It builds the documentation
+and writes `ctan/osglecture-collection.tds.zip`; extract the archive into a
+personal or local TeX tree and refresh its filename database if necessary.
+
+The `install` command installs into your personal TeX tree (`TEXMFHOME`). The build tool `osgdocmk`
 ends up in `TEXMFHOME/scripts/osgdocmk/`, which is not on `PATH`; `l3build install`
 prints a note if `osgdocmk` cannot be found. On Linux and macOS, link it once:
 ```
@@ -114,22 +106,12 @@ it contains the launcher `osgdocmk.cmd`. Afterwards check the installation with
 ```
 osgdocmk doctor
 ```
-<!-- END GITHUB ONLY -->
-<!-- CTAN ONLY
-Install the bundle with the package manager of your TeX distribution.
-The build tool `osgdocmk` is installed as a user command; check the installation with
-```
-osgdocmk doctor
-```
--->
 
 ## Documentation
 See `osglecture-manual-en.pdf` or `osglecture-manual-de.pdf` for a user documentation
 in English, or German, respectively. 
 
-<!-- BEGIN GITHUB ONLY -->
 To generate both without a `--full` installation, run `l3build doc` in the `manual-src` directory.
-<!-- END GITHUB ONLY -->
 
 Beside, the most packages have their own documentation.
 

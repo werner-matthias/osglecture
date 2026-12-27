@@ -1,5 +1,5 @@
 -- The package register: one entry per CTAN-versioned release unit, read by
--- tools/update-bundle-manifest.lua, tools/make-ctan-readme.lua, and the
+-- tools/update-bundle-manifest.lua and the
 -- bundle's build.lua ("l3build gittag"). It is the single place that knows
 -- a module's \Provides-carrying files, its CTAN identity, and its
 -- dependencies on other modules of this repository; generators and
