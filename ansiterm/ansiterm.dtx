@@ -130,7 +130,7 @@ The package provides two environments and needs Lua\LaTeX.}
       show-input=true,
     ]
       printf '\033[1;32mHello\033[0m\n'
-      grep --color=always bar <<< 'foo bar baz'
+      printf 'foo bar baz\n' | grep --color=always bar
     \end{ansitermexec}
   \end{document}
 \end{example}
