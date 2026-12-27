@@ -12,7 +12,7 @@ It serves two main purposes:
 Currently, the following packages are included:
 * **osglecture**: class to generate different materials (slides, script) from a common source (`./osglecture`)
 * **OSG Lecture Document Maker** (osgdocmk): latexmk-based build script to support creation and deploying of lecture
-  materials (`./osgdocmk`)[^3]
+  materials (`./osgdocmk`)[^1]
 * **osgmodes**: generalization of portable document modes in the style of beamer/ltx-talk (`./osgmodes`)
 * **langselect**:  generation of different language versions from a common source (`./langselect`)
 * **tagpax**: semantic import of tagged PDFs (`./tagpax`)
@@ -25,6 +25,7 @@ Currently, the following packages are included:
 * **semcat**: generalized semantic-category markup (`./semcat`)
 * **tagdirtree**: taggable directory tree (`./tagdirtree`)
 * **osgdoc**: small wrapper for cnltx with some further support for documentation (`./osgdoc`) 
+[^1]: in bundle with osglecture
 
 > [!WARNING]
 > Although the collection is currently in active use (or perhaps precisely because
@@ -72,17 +73,17 @@ The `TL ...` columns are read from the expectations in the workflow above;
 | ltx-talk support (osglecture + osgmodes) | n/a | n/a | n/a | :full_moon: | :red_circle: | :red_circle: | :green_circle: |
 | osgdocmk | v0.16.0 | n/a | 1 | :white_circle: | :white_circle: | :green_circle: | :green_circle: |
 | tagpax | v0.9.0 | 2026-12-21 | 2 | :full_moon: | :red_circle: | :red_circle: | :green_circle: |
-| tagdirtree[^1] | v0.2.0 | 2026-12-21 | 1 | :new_moon: | :red_circle: | :green_circle: | :green_circle: |
+| tagdirtree[^2] | v0.2.0 | 2026-12-21 | 1 | :new_moon: | :red_circle: | :green_circle: | :green_circle: |
 | langselect | v1.2.0 | 2026-12-21 | 1 | :full_moon: | :green_circle: | :green_circle: | :green_circle: |
 | osgstyler | v0.3.0 | 2026-12-21 | 2 | :first_quarter_moon: | :red_circle: | :red_circle: | :green_circle: |
 | lttalk-themeengine | v0.6.0 | 2026-12-21 | 15 | :first_quarter_moon: | :red_circle: | :red_circle: | :green_circle: |
 | lttalk-theme-tuc-2019 | v0.6.0 | 2026-12-21 | 1 | :first_quarter_moon: | :red_circle: | :red_circle: | :green_circle: |
-| ansiterm[^2] | v0.3.0 | 2026-12-21 | 1 | :full_moon: | :red_circle: | :red_circle: | :green_circle: |
+| ansiterm[^3] | v0.3.0 | 2026-12-21 | 1 | :full_moon: | :red_circle: | :red_circle: | :green_circle: |
 | osglistings | v0.2.0 | 2026-12-21 | 1 | :full_moon: | :green_circle: | :green_circle: | :green_circle: |
 | semcat | v0.3.0 | 2026-08-31 | 2 | :full_moon: | :red_circle: | :green_circle: | :green_circle: |
 | osgdoc | v0.6.0 | 2026-12-21 | 2 | :first_quarter_moon: | :green_circle: | :green_circle: | :green_circle: |
-[^1]: The incompatibility for TL 2024 refers to tagging only; the untagged tree is okay.
-[^2]: The incompatibility for TL 2025 refers to tagging only; the basis features are okay.
+[^2]: The incompatibility for TL 2024 refers to tagging only; the untagged tree is okay.
+[^3]: The incompatibility for TL 2025 refers to tagging only; the basis features are okay.
 <!-- END MODULE VERSIONS -->
 
 ## Installation
