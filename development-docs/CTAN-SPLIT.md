@@ -23,10 +23,9 @@ zugestimmt hat:
    installiert sind; `l3build install` (ohne `--full`) muss aber
    funktionieren. Jedes Paket-Readme listet deshalb seine Abhängigkeiten.
 
-Das Repository bleibt auf GitHub ein einziges Bundle mit gemeinsamer
-Tooling-Infrastruktur. Die Bundle-Zugehörigkeit darf laut CTAN weiterhin in
-der Dokumentation erwähnt werden, ist aber kein Bauartefakt mehr – mit
-einer Ausnahme (Abschnitt 3).
+Das Repository verwaltet auf GitHub weiterhin die gesamte Paketsammlung mit
+gemeinsamer Tooling-Infrastruktur. Auf CTAN werden die Pakete getrennt
+veröffentlicht, mit einer Bundle-Ausnahme (Abschnitt 3).
 
 Dieses Dokument hält Entwurf und Umsetzungsstand der Aufspaltung fest. Die
 Paketnamen sind mit CTAN und TeXLive abgestimmt und bestätigt.

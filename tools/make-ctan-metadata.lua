@@ -2,7 +2,7 @@
 -- Inspects and validates the CTAN submission data of the release units
 -- (see tools/ctan-metadata.lua).
 --
--- Usage (from the bundle root):
+-- Usage (from the repository root):
 --   texlua tools/make-ctan-metadata.lua --list            units and their package names
 --   texlua tools/make-ctan-metadata.lua --show <unit>     the composed submission fields
 --   texlua tools/make-ctan-metadata.lua --deps [<unit>]   dependencies by kind

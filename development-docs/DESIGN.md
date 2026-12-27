@@ -2132,8 +2132,8 @@ konkreter Editionsbedarf vorliegt, bleibt diese Dimension unimplementiert.
 
 ## 22. Packaging
 
-Das Bundle soll mit `l3build` test-, dokumentier-, installier- und
-CTAN-paketierbar sein.
+Das osglecture-Bundle und die eigenständigen Pakete der Sammlung sollen mit
+`l3build` test-, dokumentier-, installier- und CTAN-paketierbar sein.
 
 Für ausführbare Skripte gelten die TDS-/TeX-Live-Konventionen:
 

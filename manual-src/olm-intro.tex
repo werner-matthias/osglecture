@@ -31,10 +31,10 @@ In computer science or chemistry, this concept is also known as \emph{polymorphi
   are added.
 }
 \ldeen*{
-  Dabei stets die gewünschte Konsistenz aufrechtzuerhalten, ist schwierig. Das @1 Bundle
-  versucht, Lehrende dabei zu unterstützen. Es folgt dabei einer zentralen Idee:
+  Dabei stets die gewünschte Konsistenz aufrechtzuerhalten, ist schwierig. Die @1 Paketsammlung
+  versucht, Lehrende dabei zu unterstützen. Sie folgt dabei einer zentralen Idee:
 }{
-  Maintaining the desired consistency throughout this process is difficult. The @1 Bundle
+  Maintaining the desired consistency throughout this process is difficult. The @1 package collection
   aims to support instructors in this effort. It is based on a central idea:
 }{\osglecture}
 \footnote{
@@ -91,13 +91,13 @@ In computer science or chemistry, this concept is also known as \emph{polymorphi
   an der Professur für Betriebssysteme (\emph{Operating Systems Group, OSG})
   der TU Chemnitz derzeit üblich sind.
   Wenn Sie nicht dort tätig sind und völlig andere Abläufe haben, könnte
-  @1 trotzdem für Sie nützlich sein: einzelne Pakete des Bundles lassen sich
+  @1 trotzdem für Sie nützlich sein: einzelne Pakete der Sammlung lassen sich
   auch unabhängig von den anderen nutzen.
   }{
     This was based on the procedures and workflows that
     are currently standard practice at the Operating Systems Group at Chemnitz University of Technology.
     If you do not work there and, for example, have different procedures,
-    @1 might still be useful to you: individual packages within the bundle can
+    @1 might still be useful to you: individual packages in the collection can
     also be used independently of the others.
   }{\osglecture}
 
@@ -116,8 +116,8 @@ In computer science or chemistry, this concept is also known as \emph{polymorphi
 {\footnote{\url{https://ctan.org/pkg/beamer}}}
 
 \subsection{\ldeen{Was genau \emph{ist} denn nun \osglecture?}{So what exactly \emph{is} \osglecture?}}
-\ldeen{\osglecture{} ist ein \LaTeX-Bundle (genauer gesagt: ein \LuaLaTeX-Bundle), das verschiedene Ideen und Ansätze zusammenbringt um Lehrmaterialien zu erstellen. Keine dieser Ideen oder Ansätze ist besonders neu.
-}{\osglecture{} is a \LaTeX bundle (more specifically, a \LuaLaTeX bundle) that brings together various ideas and approaches for creating teaching materials. None of these ideas or approaches is particularly new.}
+\ldeen{\osglecture{} ist eine Sammlung von \LaTeX-Paketen, die verschiedene Ideen und Ansätze zur Erstellung von Lehrmaterialien zusammenbringt. Keine dieser Ideen oder Ansätze ist besonders neu.
+}{\osglecture{} is a collection of \LaTeX packages that brings together various ideas and approaches for creating teaching materials. None of these ideas or approaches is particularly new.}
 
 \begin{itemize}
   \item \ldeen{
@@ -128,6 +128,15 @@ In computer science or chemistry, this concept is also known as \emph{polymorphi
     \cls{osglecture} is a metaclass that delegates most of the work to other classes, much like 
     \needpackage{beamerswitch}, for example. In addition, \cls{osglecture} itself provides several features,
     including a cross-document reference system and even some formatting environments.}
+  \item \ldeen{
+    \osgdocmk{} ist ein \LaTeX-Build-Tool wie viele andere, aber speziell auf \osglecture{} zugeschnitten und
+    zusammen mit der Klasse in einem Bundle enthalten. 
+    Es arbeitet eng mit \cls{osglecture} und den anderen genannten Paketen zusammen. Intern ruft \osgdocmk{}
+    \File{latexmk} auf (es ist aus einem rc-File für \File{latexmk} entstanden), das die meiste Arbeit erledigt.
+  }{
+    \osgdocmk{}: yet another \LaTeX build tool that is tailored specifically to \osglecture{} and included in a bundle
+    together with the class. It works closely with \cls{osglecture} and the other packages mentioned above. Internally, \osgdocmk{} invokes \File{latexmk} (it
+    originated as an rc file for \File{latexmk}) which performs most of the work.}
   \item \ldeen{
     \pkg{langselect} ist ein Paket, das zur (sprachabhängigen) Auswahl von in das Ziel-PDF zu übernehmenden
     Text, ähnlich wie es auch \needpackage{comment} oder \needpackage{multilang} macht. 
@@ -161,22 +170,15 @@ In computer science or chemistry, this concept is also known as \emph{polymorphi
     it possible to compile, for example, individual lecture notes chapters independently and combine them into 
     a complete set of lecture notes without having to perform one "`large"' compilation run.\footnote{For my lecture
     notes, such a large run can sometimes take more than an hour.}
-    }
-  \item \ldeen{
-    \osgdocmk{} ist ein weiteres \LaTeX-Build-Tool, aber speziell auf \osglecture{} zugeschnitten. Es
-    arbeitet eng mit \cls{osglecture} und den anderen genannten Paketen zusammen. Intern ruft \osgdocmk{}
-    \File{latexmk} auf (es ist aus einem rc-File für \File{latexmk} entstanden), das die meiste Arbeit erledigt.
-  }{
-    \osgdocmk{}: yet another \LaTeX build tool that is tailored specifically to \osglecture{}. It works closely with 
-    \cls{osglecture} and the other packages mentioned above. Internally, \osgdocmk{} invokes \File{latexmk} (it
-    originated as an rc file for \File{latexmk}) which performs most of the work.}
+  }
+  
 \end{itemize}
 
-\ldeen{Während diese genannten Pakete den Kern des Bundles bilden, gibt es noch einige Pakete, die sich 
+\ldeen{Neben diesen Kernkomponenten gibt es weitere eigenständige Pakete, die sich
   für die Erstellung von Lehrmaterialien als nützlich erwiesen haben. Diese interagieren durchaus mit den 
   Kernpaketen, tragen aber mehr zur direkten Gestaltung der Dokumente bei, als zur Realisierung des 
   Polymorphieansatzes, den sie aber nutzen.
-}{While the packages mentioned above form the core of the bundle, several additional packages have proved 
+}{Besides these core components, several independent packages have proved
   useful for creating teaching materials. They do interact with the core packages, but contribute more directly
   to the design of the documents than to implementing the polymorphism approach, although they make use of it.}
 \begin{itemize}
@@ -231,7 +233,7 @@ In computer science or chemistry, this concept is also known as \emph{polymorphi
 \osglecture{} versucht die Anwendung dieses Konzept noch ein Stück weit zu erweitern.
 Dazu ist \cls{osglecture} eine \emph{Metaklasse}: Sie sagt (anders als die meisten
 \LaTeX-Klassen) nicht, wie die fertig gesetzten Dokumente aussehen sollen,\footnote{Es gibt aber
-Pakete im \osglecture-Bundle, die so etwas machen} sondern stellt ein gemeinsames Interfache zur
+Pakete in der \osglecture-Paketsammlung, die so etwas machen} sondern stellt ein gemeinsames Interfache zur
 Verfügung und verteilt dann die Arbeit an Klassen wie \cls{article}, \cls{scrarticle}, \cls{beamer}
 oder \cls{ltx-talk}.}{It is a
 long-standing \hologo{TeX} concept to render text differently depending on the
@@ -239,7 +241,7 @@ context. The \hologo{TeX} variant \hologo{ConTeXt}, for example, derives its
 name from this concept. \osglecture{} attempts to expand the application of this concept a bit further.
 In this regard, \cls{osglecture} is a \emph{metaclass}: Unlike most
 \LaTeX{} classes, it does not specify how the final typeset documents should look,\footnote{However, there are
-packages in the \osglecture bundle that do just that} but rather provides a common interface
+packages in the \osglecture collection that do just that} but rather provides a common interface
 and then delegates the work to classes such as \cls{article}, \cls{scrarticle}, \cls{beamer},
 or \cls{ltx-talk}.}
 

@@ -8,10 +8,10 @@ maindir  = maindir or "."
 local is_module = type(module) == "string" and module ~= ""
 local bundle_modules = { "osglecture", "osgdocmk", "manual-src" }
 
--- Only the bundle root lists its modules.  l3build's ctan target in a module
+-- Only the repository root lists all modules. l3build's ctan target in a module
 -- that belongs to a bundle calls bundlecheck/bundlectan for every entry of
 -- `modules`; inherited from here, a module would run those targets for the
--- whole bundle list from inside its own directory (the "cd <module>" fails,
+-- whole module list from inside its own directory (the "cd <module>" fails,
 -- the command continues in the module) and rebuild itself over and over.
 if not is_module then
   modules = {
@@ -98,7 +98,7 @@ if is_module and target_list and target_list.ctan then
   end
 end
 
--- l3build's upload target has no bundle function, so in the bundle root it
+-- l3build's upload target has no bundle function, so at the repository root it
 -- would run in every module and look for the zip file there; run it in the
 -- root itself instead.
 if not is_module and target_list and target_list.upload then
@@ -155,7 +155,7 @@ end
 local ctan_excluded = { "%.pvt$", "%.tpf$" }
 
 local function git_tracked_files(dir)
-  local handle = io.popen("git -C " .. dir .. " ls-files -s -- . 2>" .. os_null)
+  local handle = assert(io.popen("git -C " .. dir .. " ls-files -s -- ."))
   local files = { }
   for line in handle:lines() do
     local mode, path = line:match("^(%d+) %x+ %d+\t(.+)$")
@@ -172,7 +172,10 @@ local function git_tracked_files(dir)
       end
     end
   end
-  handle:close()
+  local ok = handle:close()
+  if not ok then
+    error("copyctan: cannot list tracked files in " .. dir)
+  end
   return files
 end
 
@@ -287,6 +290,9 @@ if is_module then
     local examples, support = owned_assets()
     -- The examples of the module itself belong to the documentation tree.
     local own, examplefiles = git_tracked_files("."), { }
+    if #own == 0 then
+      error("copyctan: no tracked files in module directory")
+    end
     local rest = { }
     for _, path in ipairs(own) do
       table.insert(path:match("^examples/") and examplefiles or rest, path)
@@ -400,7 +406,7 @@ else
   )
 end
 
--- A full installation from the bundle root installs every module with its
+-- A full installation from the repository root installs every module with its
 -- documentation in doc/<tdsroot>/<bundle>/<module> (PDFs, README and
 -- THIRD_PARTY files), as in the TDS tree of the CTAN package; the root then
 -- adds README.md, LICENSE, and the examples to doc/<tdsroot>/<bundle>.
@@ -471,7 +477,7 @@ end
 if not is_module and target_list and target_list.install then
   target_list.install.bundle_func = function(names)
     if names then
-      print("Bundle installation does not accept file names")
+      print("Collection installation does not accept file names")
       return 1
     end
     local errorlevel = call(modules, "install", options)
@@ -545,7 +551,7 @@ target_list.cleanall = {
 tagfiles = tagfiles or (is_module and { "*.dtx", "*.lua" } or { "README.md" })
 
 local release_date_pattern =
-  "(<!%-%- BUNDLE RELEASE DATE %-%->)(.-)(<!%-%- /BUNDLE RELEASE DATE %-%->)"
+  "(<!%-%- BUNDLE RELEASE DATE:%s*)(%d%d%d%d%-%d%d%-%d%d)(%s*%-%->)"
 
 local function is_iso_date(value)
   return type(value) == "string"
@@ -602,7 +608,7 @@ end
 -- The module table in README.md mirrors the versions in the sources, so
 -- every tagging run refreshes it and the dependency sections of the package
 -- READMEs.
--- The tools expect the bundle root.
+-- The tools expect the repository root.
 function tag_hook(tagname, tagdate)
   local errorlevel = run(maindir, "texlua tools/update-bundle-manifest.lua")
   if errorlevel ~= 0 then
@@ -731,7 +737,7 @@ if not is_module and target_list and target_list.ctan then
       return call(standalone_modules(), "ctan")
     end,
     func = function()
-      print("Run 'l3build ctanall' from the bundle root")
+      print("Run 'l3build ctanall' from the repository root")
       return 1
     end,
   }
@@ -751,7 +757,7 @@ if not is_module and target_list and target_list.ctan then
         return errorlevel == 0 and 0 or 1
       end,
       func = function()
-        print("Run 'l3build uploadall' from the bundle root")
+        print("Run 'l3build uploadall' from the repository root")
         return 1
       end,
     }
@@ -857,10 +863,10 @@ local function gittag()
 end
 
 target_list.gittag = {
-  desc = "Creates the git tags matching the module versions (bundle root)",
+  desc = "Creates the git tags matching the module versions (repository root)",
   bundle_func = gittag,
   func = function()
-    print("Run 'l3build gittag' from the bundle root")
+    print("Run 'l3build gittag' from the repository root")
     return 1
   end,
 }

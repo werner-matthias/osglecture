@@ -9,7 +9,7 @@
 -- flag (ctan/released.lua), the dependency paragraph appended to the
 -- description, and the fragments appended to the note (ctan/fragments/).
 -- Used by ctan/upload.lua and tools/make-ctan-metadata.lua; run from the
--- bundle root.
+-- repository root.
 
 local packages = dofile("tools/packages.lua")
 
@@ -289,7 +289,7 @@ end
 local function bundle_release_date()
   local readme = packages.read_file("README.md") or ""
   local date = readme:match(
-    "<!%-%- BUNDLE RELEASE DATE %-%->(.-)<!%-%- /BUNDLE RELEASE DATE %-%->"
+    "<!%-%- BUNDLE RELEASE DATE:%s*(%d%d%d%d%-%d%d%-%d%d)%s*%-%->"
   )
   if date and date:match("^%d%d%d%d%-%d%d%-%d%d$") then
     return date

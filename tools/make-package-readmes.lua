@@ -9,7 +9,7 @@
 -- A README without the markers gets the section appended.  It is rewritten
 -- by "l3build tag" and checked before "l3build ctan".
 --
--- Usage (from the bundle root):
+-- Usage (from the repository root):
 --   texlua tools/make-package-readmes.lua [--check] [<unit>]
 
 local metadata = dofile("tools/ctan-metadata.lua")

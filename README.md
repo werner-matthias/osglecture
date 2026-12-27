@@ -36,13 +36,13 @@ Currently, the following packages are included:
 ## Modules' version and compatibility
 Each module keeps its own version and may has its own compatibility dependency.
 At CTAN, osglecture class and osgdocmk are bundled as [OSG Lecture](https://www.ctan.org/pkg/osglecture), where the version is identified by the release date only.
-The current bundle release date is <!-- BUNDLE RELEASE DATE -->2026-10-23<!-- /BUNDLE RELEASE DATE -->.
+<!-- BUNDLE RELEASE DATE: 2026-12-21 -->
 
 Whilst in general an up-to-date TeX installation is required, few modules are
 working with older distributions.
 
-In addition, OSG Lecture is a LuaLaTeX bundle ( :full_moon: ). That said, there are few package that can work without Lua in a
-degrated mode ( :first_quarter_moon: ) or don't require Lua at all ( :new_moon: ).
+Most packages in the collection require LuaLaTeX ( :full_moon: ). Other packages can work without Lua in a degraded mode ( :first_quarter_moon: )
+or do not require Lua at all ( :new_moon: ).
 <!--  
  - files generated from the same docstrip source (one `.dtx`) are expected to share one version and date. 
  - `osgdocmk` is Perl rather than a docstripped LaTeX package, so it keeps its version as the single `$VERSION` in `OLLM::Version` instead.
@@ -117,12 +117,12 @@ Beside, the most packages have their own documentation.
 
 ## Bugs and Limitations
 Even though the individual packages vary considerably in terms of maturity, 
-the bundle as a whole should definitely be considered experimental.
+the collection as a whole should definitely be considered experimental.
 As such, it certainly still has lots of bugs.
 Please report any bug you find [here](https://github.com/werner-matthias/osglecture/issues).
 
 ## License
-The bundle is released under the LaTeX Project Public License, version 1.3c
+The collection is released under the LaTeX Project Public License, version 1.3c
 or later (see [LICENSE](LICENSE)). Excepted are the vendored third-party
 components described in [osgdocmk/THIRD_PARTY-osgdocmk.md](osgdocmk/THIRD_PARTY-osgdocmk.md)
 and [osglecture/THIRD_PARTY-osglecture-cls.md](osglecture/THIRD_PARTY-osglecture-cls.md).

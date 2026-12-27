@@ -259,7 +259,7 @@ lange weiterliest, bis sie auf etwas Behaltenes stößt.
   auseinanderlaufen? Sollte nicht stillschweigend Inhalt verschlucken --
   eine Diagnose-/Fallback-Warnung einplanen.
 - Sollte der TeX-Fallback-Pfad langfristig **abgekündigt** werden (das
-  Bundle testet ohnehin nur LuaTeX), oder bleibt er dauerhaft als
+  Paket wird ohnehin nur mit LuaTeX getestet), oder bleibt er dauerhaft als
   Sicherheitsnetz? Nicht in dieser Sitzung entscheiden, nur nicht
   versehentlich kaputt machen.
 

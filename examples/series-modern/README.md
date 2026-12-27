@@ -14,7 +14,7 @@ German `script` PDFs with `tagpax`.
 Between the profile-driven class selection, the project-local target, the
 multilingual source, and the tagged integration, this variant is meant to sketch how far a single
 source tree can go with osgdocmk and `osglecture` -- not as a complete tour of
-every bundle capability, but as a base other examples or real projects can
+every capability of osglecture, but as a base other examples or real projects can
 extend in the same direction.
 
 For the older, `\DocumentMetadata`-free style (Beamer + KOMA-Script `scrbook`,
@@ -122,8 +122,7 @@ with its own doctype and a profile that serves it.
 ## Multilingual content with langselect
 
 Every unit in this example is written once and builds in German and English,
-using the independent `langselect` module (also part of this bundle, but not
-otherwise coupled to `osglecture`). The selectable languages -- and their
+using the independent `langselect` package. The selectable languages -- and their
 order, which decides `langselect`'s bilingual macro name -- come from the
 manifest (`[targets.defaults].languages = ["en", "de"]`). `osglecture` hands
 that list to `langselect` from the build file and configures it automatically;
@@ -160,7 +159,7 @@ The unit sources then use `\lende{English text}{German text}` wherever the
 two versions differ -- titles, headings, list items, running prose -- and
 plain text wherever they don't (formulas, code, the `Mode-aware Layout`
 heading). See `langselect`'s own documentation
-(`langselect/langselect.dtx` in this bundle) for the starred variant, custom
+(`langselect/langselect.dtx` in the collection repository) for the starred variant, custom
 per-project language names, and the Babel/Polyglossia/csquotes integration
 this example deliberately leaves aside for simplicity.
 

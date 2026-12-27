@@ -1,6 +1,6 @@
 -- The package register: one entry per CTAN-versioned release unit, read by
 -- tools/update-bundle-manifest.lua and the
--- bundle's build.lua ("l3build gittag"). It is the single place that knows
+-- root build.lua ("l3build gittag"). It is the single place that knows
 -- a module's \Provides-carrying files, its CTAN identity, and its
 -- dependencies on other modules of this repository; generators and
 -- build.lua derive everything else (the README module table, the
@@ -15,7 +15,7 @@
 --   ctanpkg  the package's CTAN/TDS name; equal to `name` unless the
 --            package is being renamed for CTAN (see
 --            development-docs/CTAN-SPLIT.md)
---   files    paths (relative to the bundle root) scanned for
+--   files    paths (relative to the repository root) scanned for
 --            \Provides*/\ProvidesFile declarations
 --   lua      Lua-dependency marker, also the input to `tdsroot_for`/
 --            `ctanpath_for` below

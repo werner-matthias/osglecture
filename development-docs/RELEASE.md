@@ -23,7 +23,7 @@ Register `tools/packages.lua`.
 | eigenständiges Paket | `vX.Y.Z` | `\ProvidesExplPackage{…}{Datum}{vX.Y.Z}` in der `.dtx` |
 | Klasse `osglecture` | `vX.Y.Z` | `osglecture/*.dtx` |
 | `osgdocmk` | `vX.Y.Z` | `$VERSION` in `osgdocmk/scripts/lib/OLLM/Version.pm` |
-| Bundle als Ganzes | Datum `YYYY-MM-DD` | Marker `BUNDLE RELEASE DATE` in `README.md` |
+| Bundle als Ganzes | Datum `YYYY-MM-DD` | HTML-Kommentar `BUNDLE RELEASE DATE` in `README.md` |
 
 Die CTAN-Version eines eigenständigen Pakets ist seine `vX.Y.Z`, die des
 Bundles sein Datum; beides wird beim Upload aus den Quellen gelesen

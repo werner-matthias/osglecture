@@ -2,7 +2,7 @@
 \label{sec:concepts}
 \ldeen{Nach dem kurzen Tutorial sollen nun die Begriffe und Konzepte von \osglecture\ etwas systematischer und ausführlicher besprochen werden.}{After the short tutorial, the terminology and concepts of \osglecture\ are now discussed more systematically and in greater detail.}
 
-\ldeen*{Dabei ist zu beachten, dass der Name @1 in diesem Bundle zwei Bedeutungen hat: Zum einen bezeichnet er das gesamte Bundle, zum anderen dessen Hauptklasse. Zur besseren Unterscheidung wird in diesem Manual für den ersten Fall die Schreibweise @2 verwendet, für den zweiten dagegen @3.}{The name @1 has two meanings in this bundle: it denotes both the bundle as a whole and its main class. To distinguish the two, @2 is used below for the bundle and @3 for the class.}{"`Osglecture"'}{\osglecture}{\cls{osglecture}}
+\ldeen*{Der Name @1 bezeichnet sowohl die Paketsammlung als auch deren Hauptklasse. Zur besseren Unterscheidung wird in diesem Manual für die Sammlung @2 verwendet, für die Klasse dagegen @3.}{The name @1 denotes both the package collection and its main class. To distinguish the two, @2 is used below for the collection and @3 for the class.}{"`Osglecture"'}{\osglecture}{\cls{osglecture}}
 
 %\begin{infobox}{\ldeen{Hinweis}{Hint}}
 %\ldeen{Ab diesem Abschnitt ist das Manual zugleich Nachschlagewerk. Die
@@ -287,7 +287,7 @@ normally express their intent as \code{presentation}, \code{longform},
 \code{slides}, or \code{print} instead of testing for a base class.}
 
 \ldeen{Target, Dokumenttyp und Profil wirken dabei nacheinander. Das Target
-wählt die gewünschte Ausgabe, der Dokumenttyp aktiviert deren fachlichen
+wählt die gewünschte Ausgabe, der Dokumenttyp aktiviert deren semantischen
 Blattmodus, und das Profil ergänzt technische Modi der Satzumgebung. Das
 \cls{beamer}-Profil ergänzt beispielsweise \code{beamer}; ein anderes
 Präsentationsprofil muss diesen technischen Modus nicht besitzen. Der
@@ -397,7 +397,7 @@ exceptions are possible as well, for example \cls{beamer} for slides and
 ausführt, beispielsweise \cls{beamer}, \cls{ltx-talk}, \cls{book} oder
 \cls{scrbook}. Ein \emph{Adapter} übersetzt die einheitliche Schnittstelle von
 \cls{osglecture} in die Befehle und Konventionen dieser Basisklasse. Dadurch
-kann der fachliche Quelltext unabhängig von der gewählten Basisklasse bleiben.}{The
+kann der inhaltliche Quelltext unabhängig von der gewählten Basisklasse bleiben.}{The
 \emph{base class} is the actual \LaTeX\ class that performs the typesetting,
 such as \cls{beamer}, \cls{ltx-talk}, \cls{book}, or \cls{scrbook}. An
 \emph{adapter} translates the uniform \cls{osglecture} interface into the
@@ -482,7 +482,7 @@ request. The early call therefore belongs in
 
 \ldeen{Das ist bewusst von sichtbaren Angaben wie \cs{title} und \cs{author}
 getrennt: \File{documentmetadata.tex} aktiviert PDF-Infrastruktur, während
-\File{projectconfig.tex} den fachlichen und gestalterischen Projektkontext
+\File{projectconfig.tex} den inhaltlichen und gestalterischen Projektkontext
 beschreibt.}{This is deliberately separate from visible information such as
 \cs{title} and \cs{author}: \File{documentmetadata.tex} activates PDF
 infrastructure, whereas \File{projectconfig.tex} describes the project's

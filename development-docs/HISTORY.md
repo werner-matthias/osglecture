@@ -1,6 +1,6 @@
 # Warum Design und Implementierung auseinanderlaufen können
 
-Dieses Dokument ist die einzige Stelle im Bundle, die erklärt, *warum* die
+Dieses Dokument ist die einzige Stelle in der Sammlung, die erklärt, *warum* die
 übrigen Entwicklungsdokumente an einzelnen Punkten weiter sind als der
 tatsächliche Code. Alle anderen Dokumente (`DESIGN.md`, `GLOSSARY.md`,
 `DEPENDENCIES-ollm.md`, `ARCHITECTURE.md`, `README-cls.md`) beschreiben das

@@ -337,7 +337,7 @@ the manifest sets \keyis{document\_metadata}{enabled}. Symbols such as
 
 \subsection{\ldeen{Dokumentenprofile}{Document Profiles}}
 
-\ldeen{Ein Dokumentprofil verbindet einen fachlichen Dokumenttyp mit einer
+\ldeen{Ein Dokumentprofil verbindet einen abstrakten Dokumenttyp mit einer
 technischen Satzumgebung. Es benennt Basisklasse, Klassenanbindung, unterstützte
 Dokumenttypen, zusätzliche Modi, Klassenoptionen und den
 \cs{DocumentMetadata}-Vertrag. Mitgeliefert werden}{A document profile
@@ -462,7 +462,7 @@ loaded by a profile before the graph is finalized}:
 \AssignLectureModeBehavior{studyguide}{longform}
 \end{verbatim}
 
-\ldeen{Die Eltern beschreiben fachliche Zugehörigkeit: Eine Abfrage nach
+\ldeen{Die Eltern beschreiben semantische Zugehörigkeit: Eine Abfrage nach
 \code{studyguide}, \code{longform} oder \code{print} ist für diese Instanz
 wahr. Die Verhaltensklasse beantwortet eine andere Frage: Welche konkrete
 Implementierung sollen polymorphe Befehle für diesen Blattmodus verwenden?
@@ -479,7 +479,7 @@ implementations. Only genuinely new behaviour should introduce a new behaviour
 class with \cs{DeclareModeBehaviorClass}; every command contract applying to
 that class must then be implemented completely.}
 
-\ldeen{Das zugehörige Profil verbindet den fachlichen Modus mit einer
+\ldeen{Das zugehörige Profil verbindet den semantischen Modus mit einer
 Satzumgebung. Gegenüber dem vorigen Profilbeispiel kommen der neue Dokumenttyp
 und die Setup-Datei hinzu}{The corresponding profile connects the semantic
 mode to a typesetting environment. Compared with the previous profile example,

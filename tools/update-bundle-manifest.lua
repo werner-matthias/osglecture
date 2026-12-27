@@ -1,10 +1,10 @@
 #!/usr/bin/env texlua
--- Scans the bundle's LaTeX packages for \Provides* declarations, reports
+-- Scans the collection's LaTeX packages for \Provides* declarations, reports
 -- whether the files generated from one docstrip source agree on version
 -- and date, and refreshes the module-version table in README.md between
 -- the "MODULE VERSIONS" markers.
 --
--- Usage: texlua tools/update-bundle-manifest.lua   (run from the bundle root)
+-- Usage: texlua tools/update-bundle-manifest.lua   (run from the repository root)
 
 -- Distribution compatibility has a single point of truth: the expectations
 -- evaluated by the "Distribution compatibility" GitHub Actions workflow.
