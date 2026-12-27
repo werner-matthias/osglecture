@@ -63,6 +63,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
+      - name: Trust this checkout inside the container
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git -C "$GITHUB_WORKSPACE" rev-parse --show-toplevel
+
       - name: Ensure Python is available
         run: command -v python3 || (apt-get update && apt-get install -y --no-install-recommends python3)
 
@@ -72,6 +77,16 @@ jobs:
       - name: Build release archive
         working-directory: ${{ matrix.module }}
         run: l3build ctan
+
+      # cnltx can continue after an example's own LaTeX run has failed.
+      - name: Check executable documentation examples
+        if: matrix.module == 'ansiterm'
+        run: |
+          for lang in en de; do
+            log="build/doc/ansiterm-${lang}-cnltx-2.log"
+            test -f "$log"
+            if grep -n '^! ' "$log"; then exit 1; fi
+          done
 
       - name: Install documentation dependencies into a temporary TeX tree
         run: |
