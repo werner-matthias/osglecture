@@ -1,6 +1,1 @@
-lttalk-theme-tuc-2019 provides an unofficial TU Chemnitz presentation theme for the ltx-talk class.
-It uses lttalk-themeengine.
-
-lttalk-theme-tuc-2019 was originally included in the osglecture bundle. Since it can run
-independently, it is now released as a separate package, so that it can be installed
-without the rest of the bundle.
+- Fixed a configuration bug that caused the English documentation to appear in German.
