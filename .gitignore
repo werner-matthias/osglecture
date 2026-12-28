@@ -22,6 +22,5 @@ examples/**/*-osglecture-integration.registry
 /doc/ollm/
 # l3build ctan/upload artifacts (rebuilt for every release)
 *-ctan.zip
-*.tds.zip
 *-ctan.curlopt
 examples/**/.ollmconfig.local.toml
