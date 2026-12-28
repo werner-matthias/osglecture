@@ -1,1 +1,1 @@
-- Fixed a configuration bug that caused the English documentation to appear in German.
+- Fixed: configuration bug that caused the English documentation to appear in German.
