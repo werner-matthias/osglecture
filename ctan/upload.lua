@@ -22,3 +22,5 @@ local metadata = dofile("tools/ctan-metadata.lua")
 uploadconfig = metadata.uploadconfig(
   type(module) == "string" and module ~= "" and module or bundle
 )
+-- In case, I set up a home for the project
+-- uploadconfig.home = "https://home-url/"

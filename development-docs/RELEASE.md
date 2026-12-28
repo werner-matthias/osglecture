@@ -25,9 +25,9 @@ Register `tools/packages.lua`.
 | `osgdocmk` | `vX.Y.Z` | `$VERSION` in `osgdocmk/scripts/lib/OLLM/Version.pm` |
 | Bundle als Ganzes | Datum `YYYY-MM-DD` | HTML-Kommentar `BUNDLE RELEASE DATE` in `README.md` |
 
-Die CTAN-Version eines eigenständigen Pakets ist seine `vX.Y.Z`, die des
-Bundles sein Datum; beides wird beim Upload aus den Quellen gelesen
-(`make-ctan-metadata.lua --show <einheit>` zeigt `version`).
+Für CTAN wird die Paketversion als `vX.Y.Z YYYY-MM-DD` aus den Quellen
+übernommen. Beim Bundle steht nur das Release-Datum im Versionsfeld.
+`make-ctan-metadata.lua --show <einheit>` zeigt das Ergebnis.
 
 ## Ablauf
 
@@ -67,8 +67,9 @@ Bundles sein Datum; beides wird beim Upload aus den Quellen gelesen
    enthält Laufzeitdateien, Quellen und Dokumentation im TDS-Baum.
 7. **Hochladen:** `l3build upload --email=<adresse> --dry-run` lässt CTAN nur
    validieren, ohne `--dry-run` wird eingereicht (im Modulverzeichnis für ein
-   Paket, im Wurzelverzeichnis für das Bundle). Eine Version auf der
-   Kommandozeile hat Vorrang vor der aus den Quellen.
+   Paket, im Wurzelverzeichnis für das Bundle). Ein Versionsargument
+   ersetzt das gesamte Feld, etwa mit `l3build upload "v0.6.1 2026-12-28"`.
+   Die GitHub-Adresse steht im Feld `Repository`. Das Feld `Home` bleibt leer.
 8. **Nach der Annahme** den Eintrag in `ctan/released.lua` ergänzen. Danach ist
    die Einheit ein Update (`update = true`).
 

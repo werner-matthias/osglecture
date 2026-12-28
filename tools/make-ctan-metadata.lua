@@ -45,7 +45,7 @@ elseif command == "--show" then
   if not name then fail("--show needs a unit name") end
   local config = metadata.uploadconfig(units_for(name)[1])
   for _, field in ipairs({ "pkg", "version", "update", "ctanPath", "license",
-      "topic", "summary", "description", "announcement", "note" }) do
+      "topic", "home", "repository", "summary", "description", "announcement", "note" }) do
     print("== " .. field)
     print(config[field] ~= nil and show_value(config[field]) or "(none)")
   end

@@ -297,15 +297,21 @@ local function bundle_release_date()
   return nil
 end
 
--- Version l3build submits: the release date for a bundle, the version in
--- the sources otherwise. nil when the unit is unreleased or inconsistent.
+-- CTAN displays the bundle release date or the version and date from the
+-- package sources. Return nil when those sources are missing or inconsistent.
 local function version_of(unit)
   if unit.bundle then
     return bundle_release_date()
   end
   for _, report in ipairs(packages.scan()) do
     if report.name == unit.name and report.consistent then
-      return report.version_list[1]
+      local version, date = report.version_list[1], report.date_list[1]
+      if version and version:match("^%d%d%d%d%-%d%d%-%d%d$") then
+        return version
+      end
+      if version and date and date:match("^%d%d%d%d%-%d%d%-%d%d$") then
+        return version .. " " .. date
+      end
     end
   end
   return nil
@@ -366,7 +372,6 @@ function M.uploadconfig(unit)
     summary      = texts.summary and trim_end(texts.summary),
     description  = description,
     topic        = unit.topic,
-    home         = REPOSITORY,
     repository   = REPOSITORY,
     bugtracker   = REPOSITORY .. "/issues",
     announcement = texts.announcement,
