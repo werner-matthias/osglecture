@@ -93,3 +93,9 @@ end
 checkconfigs = { "build", "config-bibliography" }
 
 dofile("../build.lua")
+
+-- Install runtime files directly in the bundle's TeX directory.
+tdslocations = tdslocations or {}
+for _, pattern in ipairs(installfiles) do
+  table.insert(tdslocations, "tex/" .. tdsroot .. "/" .. bundle .. "/" .. pattern)
+end
