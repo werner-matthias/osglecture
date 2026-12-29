@@ -774,33 +774,33 @@ sub load_user_defaults {
   return $data;
 }
 
-sub resolve_definitions {
+# Definition search order: project-local paths from
+# .osgdocmkconfig.local.toml first, then the bundle directory. Without a
+# project root only the bundle directory is searched.
+sub _definition_paths {
   my ($class, %arg) = @_;
-  my $manifest = $arg{manifest} // die "missing manifest";
-  my $manifest_path = $arg{manifest_path} // '<manifest>';
-  my $root = $arg{project_root} // die "missing project root";
-  my $manifest_lines = -f $manifest_path
-    ? _source_map_from_file($manifest_path)
-    : {};
   my @paths;
-
-  my $local_path = File::Spec->catfile($root, '.osgdocmkconfig.local.toml');
-  if (-f $local_path) {
-    my $local = $class->_load_local_config($local_path);
-    for my $path (@{ $local->{definitions}{paths} // [] }) {
-      push @paths, File::Spec->file_name_is_absolute($path)
-        ? $path
-        : File::Spec->catdir($root, $path);
+  if (defined $arg{project_root}) {
+    my $root = $arg{project_root};
+    my $local_path = File::Spec->catfile($root, '.osgdocmkconfig.local.toml');
+    if (-f $local_path) {
+      my $local = $class->_load_local_config($local_path);
+      for my $path (@{ $local->{definitions}{paths} // [] }) {
+        push @paths, File::Spec->file_name_is_absolute($path)
+          ? $path
+          : File::Spec->catdir($root, $path);
+      }
     }
   }
   push @paths, $arg{bundle_path} if defined $arg{bundle_path};
+  return @paths;
+}
 
-  my (%preset, %target, %profile);
-  my %index_for = (
-    'bundle-preset' => \%preset,
-    'target'        => \%target,
-    'profile'       => \%profile,
-  );
+# Loads every definition below the given search paths, indexed by kind and
+# reference; a reference defined twice is an error.
+sub _definition_index {
+  my ($class, @paths) = @_;
+  my %index_for = map { $_ => {} } ('bundle-preset', 'target', 'profile');
   for my $path (@paths) {
     die "definition search path not found: $path" if !-d $path;
     my @files;
@@ -819,11 +819,97 @@ sub resolve_definitions {
           . "$index->{$reference}{path} and $file";
       }
       $index->{$reference} = {
-        path => abs_path($file),
-        data => $definition,
+        path   => abs_path($file),
+        data   => $definition,
+        search_path => abs_path($path) // $path,
       };
     }
   }
+  return \%index_for;
+}
+
+# Target overview for --help. 'available' lists every target definition
+# found (bundle and, inside a project, project definitions) with its
+# origin; 'configured' lists the targets the manifest enables, resolved to
+# their profiles. Errors of the project configuration are reported in
+# 'error' instead of being thrown, so help stays usable in a broken project.
+sub target_catalog {
+  my ($class, %arg) = @_;
+  my $bundle = defined $arg{bundle_path}
+    ? (abs_path($arg{bundle_path}) // $arg{bundle_path})
+    : undef;
+  my $result = { available => [], configured => undef, error => undef };
+  my $root = defined $arg{manifest_path} ? dirname($arg{manifest_path}) : undef;
+  my $index = eval {
+    $class->_definition_index($class->_definition_paths(
+      project_root => $root, bundle_path => $arg{bundle_path},
+    ));
+  };
+  if (!$index) {
+    ($result->{error} = $@ || 'cannot read target definitions') =~ s/\s+\z//;
+    $index = eval {
+      $class->_definition_index($class->_definition_paths(
+        bundle_path => $arg{bundle_path},
+      ));
+    } // { target => {} };
+  }
+  for my $name (sort keys %{ $index->{target} }) {
+    my $entry = $index->{target}{$name};
+    push @{ $result->{available} }, {
+      name          => $name,
+      doctype       => $entry->{data}{doctype},
+      profile_class => $entry->{data}{profile_class},
+      origin        => defined($bundle) && $entry->{search_path} eq $bundle
+        ? 'bundle' : 'project',
+      path          => $entry->{path},
+    };
+  }
+  return $result if !defined $root || defined $result->{error};
+
+  my $definitions = eval {
+    my $manifest = $class->load_manifest($arg{manifest_path});
+    $class->resolve_definitions(
+      manifest      => $manifest,
+      manifest_path => $arg{manifest_path},
+      project_root  => $root,
+      bundle_path   => $arg{bundle_path},
+    );
+  };
+  if (!$definitions) {
+    ($result->{error} = $@ || 'cannot resolve project targets') =~ s/\s+\z//;
+    return $result;
+  }
+  $result->{configured} = [
+    map {
+      my $target = $definitions->{targets}{$_};
+      +{
+        name          => $_,
+        doctype       => $target->{doctype},
+        profile_class => $target->{profile_class},
+        profile       => $target->{profile},
+      };
+    } sort keys %{ $definitions->{targets} }
+  ];
+  return $result;
+}
+
+sub resolve_definitions {
+  my ($class, %arg) = @_;
+  my $manifest = $arg{manifest} // die "missing manifest";
+  my $manifest_path = $arg{manifest_path} // '<manifest>';
+  my $root = $arg{project_root} // die "missing project root";
+  my $manifest_lines = -f $manifest_path
+    ? _source_map_from_file($manifest_path)
+    : {};
+  my $local_path = File::Spec->catfile($root, '.osgdocmkconfig.local.toml');
+  my @paths = $class->_definition_paths(
+    project_root => $root,
+    bundle_path  => $arg{bundle_path},
+  );
+  my $catalog = $class->_definition_index(@paths);
+  my %preset  = %{ $catalog->{'bundle-preset'} };
+  my %target  = %{ $catalog->{target} };
+  my %profile = %{ $catalog->{profile} };
 
   # A manifest without bundle_preset uses the personal default, then the
   # built-in one. Every caller (build, report/check, doctor) resolves through

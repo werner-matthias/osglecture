@@ -131,4 +131,47 @@ like $@, qr/invalid --level/, 'unknown clean level is rejected';
     '_structure_drift reports a field-level mismatch';
 }
 
+my $static_help = OLLM::CLI::_help();
+like $static_help, qr/^Targets:\n  slides \(aliases: beamer, presentation\)\n  handout\n  screen\n  script \(alias: article\)\n/m,
+  'help without a catalog lists the supplied targets';
+unlike $static_help, qr/__TARGETS__|Project targets/,
+  'static help contains no placeholder or project section';
+
+my $project_help = OLLM::CLI::_help({
+  manifest_path => '/course/osgdocmkconfig.toml',
+  available => [
+    { name => 'slides', origin => 'bundle', doctype => 'slides',
+      profile_class => 'presentation' },
+    { name => 'script', origin => 'bundle', doctype => 'script',
+      profile_class => 'longform' },
+    { name => 'campus', origin => 'bundle', doctype => 'campus',
+      profile_class => 'longform' },
+    { name => 'book', origin => 'project', doctype => 'book',
+      profile_class => 'longform' },
+    { name => 'poster', origin => 'project', doctype => 'poster',
+      profile_class => 'longform' },
+  ],
+  configured => [
+    { name => 'book', doctype => 'book', profile_class => 'longform',
+      profile => 'mybook' },
+    { name => 'slides', doctype => 'slides', profile_class => 'presentation',
+      profile => 'ltx-talk' },
+  ],
+});
+like $project_help,
+  qr/  slides \(aliases: beamer, presentation\)\n  script \(alias: article\)\n  campus \(select with --target=campus\)\n/,
+  'supplied targets first, further bundle targets with --target';
+like $project_help,
+  qr{Project targets \(/course/osgdocmkconfig\.toml\):\n  book    book, longform        profile mybook    --target=book\n  slides  slides, presentation  profile ltx-talk\n},
+  'configured project targets are aligned and show how to select them';
+like $project_help, qr/Defined but not enabled in the manifest: poster\n/,
+  'project definitions without a manifest entry are named';
+
+my $broken_help = OLLM::CLI::_help({
+  manifest_path => '/course/osgdocmkconfig.toml',
+  available => [], configured => undef, error => 'bad definition',
+});
+like $broken_help, qr/Project targets unavailable: bad definition\n/,
+  'a broken project configuration is reported in help';
+
 done_testing;

@@ -353,7 +353,14 @@ registered targets with \keyis*{--target}{TARGET}.}
 
 \paragraph{\ldeen{Alle osgdocmk-Optionen}{All osgdocmk options}.}
 \begin{description}
-  \item[\option{--help}, \option{-h}] \ldeen{Hilfe ausgeben}{show help}.
+  \item[\option{--help}, \option{-h}] \ldeen{Hilfe ausgeben; innerhalb
+    eines Projekts zusätzlich die im Manifest aktivierten Targets mit
+    Dokumenttyp, Profil und gegebenenfalls nötigem \option{--target}, sowie
+    projekteigene Target-Definitionen, die das Manifest nicht
+    aktiviert}{show help; inside a project also the targets enabled in the
+    manifest with document type, profile, and the \option{--target} needed
+    where applicable, as well as project target definitions the manifest
+    does not enable}.
   \item[\option{--version}] \ldeen{Version ausgeben}{show the version}.
   \item[\keyis*{--format}{text|json}] \ldeen{menschen- oder
     maschinenlesbare Ausgabe}{human- or machine-readable output}.

@@ -1,1 +1,5 @@
-- Unify handling of verbatim
+osglecture.cls
+- add: unify handling of verbatim
+
+osgdocmk
+- add: --help option reports additional target

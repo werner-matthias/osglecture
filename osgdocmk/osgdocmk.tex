@@ -310,7 +310,10 @@ mit \texttt{--target=NAME} gewählt.
 \subsection{Allgemeine Optionen}
 
 \begin{description}
-\item[\texttt{--help}] zeigt die eingebaute Kurzhilfe.
+\item[\texttt{--help}] zeigt die eingebaute Kurzhilfe. Sie listet die
+  Targets aller gefundenen Definitionen; innerhalb eines Projekts außerdem die
+  im Manifest aktivierten Targets mit Dokumenttyp, Profil und, wo nötig, dem
+  Aufruf \texttt{--target=NAME}.
 \item[\texttt{--version}] zeigt die osgdocmk-Version.
 \item[\texttt{--format=text|json}] wählt menschen- oder maschinenlesbare
   Ausgabe. JSON eignet sich für CI und Werkzeuge.

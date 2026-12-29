@@ -44,7 +44,7 @@ sub run {
   };
 
   if ($plan->{help}) {
-    print _help();
+    print _help($class->_help_targets($plan, %arg));
     return 0;
   }
 
@@ -1197,22 +1197,123 @@ sub _unavailable {
   return 69;
 }
 
+my @BUILTIN_TARGET_ORDER = qw(slides handout screen script);
+
+# The Targets block of --help. Without a catalog (no definitions directory
+# known) the supplied targets are listed statically; with one, every target
+# definition found is listed, and inside a project additionally the targets
+# its manifest enables, with document type and profile.
+sub _help_targets {
+  my ($class, $plan, %arg) = @_;
+  my $definitions_dir = $arg{definitions_dir}
+    // (defined $arg{script_dir}
+      ? File::Spec->catdir($arg{script_dir}, 'definitions') : undef);
+  return undef if !defined $definitions_dir || !-d $definitions_dir;
+  my $located = eval {
+    OLLM::Config->find_manifest(
+      start_dir => getcwd(), config => $plan->{config},
+      project_root => $plan->{project_root},
+    );
+  };
+  my $manifest_error;
+  if (!$located) {
+    ($manifest_error = $@ || 'cannot locate project') =~ s/\s+\z//;
+  }
+  my $manifest_path = $located && $located->{kind} eq 'toml'
+    ? $located->{path} : undef;
+  my $catalog = OLLM::Config->target_catalog(
+    bundle_path   => $definitions_dir,
+    manifest_path => $manifest_path,
+  );
+  $catalog->{manifest_path} = $manifest_path;
+  $catalog->{error} //= $manifest_error;
+  return $catalog;
+}
+
+sub _bare_target_word {
+  my ($name) = @_;
+  return exists $TARGET_ALIAS{$name} && $TARGET_ALIAS{$name} eq $name;
+}
+
+sub _target_aliases {
+  my ($name) = @_;
+  my @aliases = sort grep { $_ ne $name && $TARGET_ALIAS{$_} eq $name }
+    keys %TARGET_ALIAS;
+  return '' if !@aliases;
+  return ' (' . (@aliases == 1 ? 'alias' : 'aliases') . ': '
+    . join(', ', @aliases) . ')';
+}
+
+sub _format_help_targets {
+  my ($catalog) = @_;
+  my $text = "Targets:\n";
+  if (!$catalog) {
+    $text .= "  $_" . _target_aliases($_) . "\n" for @BUILTIN_TARGET_ORDER;
+    return $text
+      . "  Registered project targets can be selected with --target=NAME.\n\n";
+  }
+  my %rank = map { $BUILTIN_TARGET_ORDER[$_] => $_ } 0 .. $#BUILTIN_TARGET_ORDER;
+  my @bundle = sort {
+    ($rank{ $a->{name} } // 99) <=> ($rank{ $b->{name} } // 99)
+      || $a->{name} cmp $b->{name}
+  } grep { $_->{origin} eq 'bundle' } @{ $catalog->{available} };
+  for my $target (@bundle) {
+    $text .= "  $target->{name}"
+      . (_bare_target_word($target->{name})
+        ? _target_aliases($target->{name})
+        : " (select with --target=$target->{name})")
+      . "\n";
+  }
+  $text .= "  Registered project targets can be selected with --target=NAME.\n";
+
+  if (defined $catalog->{manifest_path}) {
+    $text .= "\nProject targets ($catalog->{manifest_path}):\n";
+    if ($catalog->{configured}) {
+      my @rows = map {
+        [
+          $_->{name},
+          "$_->{doctype}, $_->{profile_class}",
+          "profile $_->{profile}",
+          _bare_target_word($_->{name}) ? '' : "--target=$_->{name}",
+        ]
+      } @{ $catalog->{configured} };
+      my @width = (0, 0, 0);
+      for my $row (@rows) {
+        for my $column (0 .. 2) {
+          $width[$column] = length $row->[$column]
+            if length $row->[$column] > $width[$column];
+        }
+      }
+      for my $row (@rows) {
+        my $line = sprintf '  %-*s  %-*s  %-*s  %s',
+          $width[0], $row->[0], $width[1], $row->[1],
+          $width[2], $row->[2], $row->[3];
+        $line =~ s/\s+\z//;
+        $text .= "$line\n";
+      }
+      my %configured = map { $_->{name} => 1 } @{ $catalog->{configured} };
+      my @unused = map { $_->{name} }
+        grep { $_->{origin} eq 'project' && !$configured{ $_->{name} } }
+        @{ $catalog->{available} };
+      $text .= '  Defined but not enabled in the manifest: '
+        . join(', ', @unused) . "\n" if @unused;
+    }
+  }
+  $text .= "  Project targets unavailable: $catalog->{error}\n"
+    if defined $catalog->{error};
+  return "$text\n";
+}
+
 sub _help {
-  return <<'HELP';
+  my ($catalog) = @_;
+  my $help = <<'HELP';
 Usage:
   osgdocmk [global options] [[+]build] [[+]target| | --target=<target>] [build options] [latexmk options]
   osgdocmk [global options] [+]<report|check|clean|prune|doctor|deploy|convertproject>
   osgdocmk [global options] [+]newproject --profiles=taggable|classic
 
-Targets:
-  slides (aliases: beamer, presentation)
-  handout
-  screen
-  script (alias: article)
-  Registered project targets can be selected with --target=NAME.
-
-Implemented commands:
-  build                 execute a series build
+__TARGETS__Implemented commands:
+  build                 execute a (series) build
   standalone            execute a manifest-free build
   report                describe the units and their built documents
   check                 validate dependencies between built documents
@@ -1272,6 +1373,9 @@ Build options:
 
   Compatible unknown minus options are passed to latexmk.
 HELP
+  my $targets = _format_help_targets($catalog);
+  $help =~ s/__TARGETS__\n?/$targets/;
+  return $help;
 }
 
 1;

@@ -583,6 +583,41 @@ is $extended->{build_spec}{doctype}, 'keynote',
 is $extended->{build_spec}{profile_class}, 'presentation',
   'extended target profile class remains available in the BuildSpec';
 
+# --help overview: bundle targets, configured project targets, and project
+# definitions the manifest does not enable.
+my $poster_path = File::Spec->catfile($extended_targets, 'poster.toml');
+open my $poster_target, '>', $poster_path or die $!;
+print {$poster_target} <<'TOML';
+schema = 1
+kind = "target"
+name = "poster"
+version = "1.0"
+doctype = "poster"
+profile_class = "longform"
+TOML
+close $poster_target;
+my $catalog = OLLM::Config->target_catalog(
+  bundle_path   => $definitions,
+  manifest_path => File::Spec->catfile($extended_root, 'osgdocmkconfig.toml'),
+);
+is $catalog->{error}, undef, 'target catalog of a valid project has no error';
+is_deeply
+  [map { "$_->{name}:$_->{origin}" } @{ $catalog->{available} }],
+  [qw(handout:bundle keynote:project poster:project screen:bundle
+      script:bundle slides:bundle)],
+  'target catalog lists bundle and project definitions with their origin';
+is_deeply $catalog->{configured},
+  [{ name => 'keynote', doctype => 'keynote',
+     profile_class => 'presentation', profile => 'keynote-beamer' }],
+  'target catalog resolves the targets enabled by the manifest';
+my $bundle_only = OLLM::Config->target_catalog(bundle_path => $definitions);
+is $bundle_only->{configured}, undef,
+  'without a manifest the catalog has no configured targets';
+is_deeply [map { $_->{name} } @{ $bundle_only->{available} }],
+  [qw(handout screen script slides)],
+  'without a manifest only bundle targets are listed';
+unlink $poster_path or die $!;
+
 open my $mismatched_target, '>',
   File::Spec->catfile($extended_targets, 'mismatch.toml') or die $!;
 print {$mismatched_target} <<'TOML';
@@ -601,6 +636,15 @@ eval {
 };
 like $@, qr/name 'mismatch' and doctype 'different' differ/,
   'schema 1 rejects a silent target/doctype mismatch';
+my $broken_catalog = OLLM::Config->target_catalog(
+  bundle_path   => $definitions,
+  manifest_path => File::Spec->catfile($extended_root, 'osgdocmkconfig.toml'),
+);
+like $broken_catalog->{error}, qr/mismatch/,
+  'a broken project definition is reported instead of thrown';
+is_deeply [map { $_->{name} } @{ $broken_catalog->{available} }],
+  [qw(handout screen script slides)],
+  'with broken project definitions the bundle targets are still listed';
 
 # The example ships its local configuration as a template (CTAN accepts no
 # hidden files); activate it in a copy, as its README tells users to.
