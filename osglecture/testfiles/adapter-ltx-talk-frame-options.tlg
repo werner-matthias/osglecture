@@ -1,0 +1,26 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+t=shown
+[1]
+c=shown
+[2
+]
+b-label=shown
+[3
+]
+allowframebreaks=shown
+[4
+]
+allowframebreaks-share=shown
+[5
+]
+Package osglecture Warning: Frame option 'fragile' has no effect with ltx-talk. Use the frame* environment for frames with verbatim content. This warning is given only once.
+fragile=shown
+[6
+]
+fragile-singleslide=shown
+[7
+]
+star-frame=shown
+[8
+]

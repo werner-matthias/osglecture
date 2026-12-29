@@ -99,6 +99,35 @@ to the presentation class's syntax; \code{||} is the portable disjunction operat
 delegated unchanged to the base class. Set \option{patch-overlays=false} to
 disable this integration; \cs{lecturemode} and \cs{IfLectureModeTF} continue to
 work.}
+
+\ldeen{Frames mit Verbatim-Inhalt, also etwa \cs{verb}, \env{verbatim},
+\env{minted} oder ausführbaren Terminals, stehen in \env{frame*} statt in
+\env{frame}. Diese Form folgt \cls{ltx-talk} und gilt in allen Profilen: In
+den Langformen sammelt \osglecture\ den Rumpf wörtlich und liest ihn nur ein,
+wenn der Frame in der Ausgabe erscheint; unter \cls{beamer} wird daraus ein
+\option{fragile}-Frame. Text, der in derselben Quellzeile auf
+\code{\textbackslash begin\{frame*\}} folgt, geht dabei verloren. Unter
+\cls{ltx-talk} versteht \env{frame} außerdem die gebräuchlichen
+\cls{beamer}-Optionen \option{t}, \option{c}, \option{b} und
+\option{allowframebreaks}; \option{fragile} wird angenommen, bewirkt dort aber
+nichts und wird einmalig mit einer Warnung quittiert.}{Frames with verbatim
+content, such as \cs{verb}, \env{verbatim}, \env{minted}, or executable
+terminals, use \env{frame*} instead of \env{frame}. This form follows
+\cls{ltx-talk} and works with every profile: in long forms \osglecture\
+collects the body literally and reads it only if the frame appears in the
+output; under \cls{beamer} it becomes a \option{fragile} frame. Text following
+\code{\textbackslash begin\{frame*\}} on the same source line is lost. Under
+\cls{ltx-talk}, \env{frame} also accepts the common \cls{beamer} options
+\option{t}, \option{c}, \option{b}, and \option{allowframebreaks};
+\option{fragile} is accepted but has no effect there and is answered once with
+a warning.}
+
+\begin{verbatim}
+\begin{frame*}
+  \frametitle{Ausgabe}
+  \verb|println!("{}", x);| schreibt den Wert von \verb|x|.
+\end{frame*}
+\end{verbatim}
 \subsection{\ldeen{Anmerkungen und Quellenangaben}{Remarks and Source Credits}}
 \ldeen{Mit \cs{Note}\marg{Anmerkung} kann zu einem Frame ein Hinweis für die
 Vortragenden notiert werden. In einer Dokumentinstanz des Typs \code{screen}

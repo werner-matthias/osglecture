@@ -40,9 +40,29 @@
 %   name, so the target can change later without colliding with @1's
 %   own presenter-notes semantics.}
 %   {\cs{note}}{\cs{Note}}
+% \ldeen{Für \cls*{ltx-talk} und die Langform-Profile ist \env{frame*} die
+%   portable Form eines Frames mit Verbatim-Inhalt. \cls*{beamer} kennt
+%   diese Umgebung nicht; @1 bildet sie auf einen \code{fragile}-Frame ab,
+%   dessen Ende Beamer dank \code{environment=frame*} an
+%   \code{\textbackslash end\{frame*\}} erkennt.}{For \cls*{ltx-talk} and the
+%   long-form profiles, \env{frame*} is the portable form of a frame with
+%   verbatim content. \cls*{beamer} lacks this environment; @1 maps it to
+%   a \code{fragile} frame whose end Beamer recognizes at
+%   \code{\textbackslash end\{frame*\}} thanks to \code{environment=frame*}.}
+%   {\cs{osglecture\_adapter\_install:}}
 \cs_new_protected:Npn \osglecture_adapter_install:
   {
     \NewDocumentCommand \Note { m } { \note {##1} }
+    \cs_if_exist:cF { frame* }
+      {
+        \NewDocumentEnvironment {frame*} { d<> O{} }
+          {
+            \IfNoValueTF {##1}
+              { \begin{frame} [ fragile , environment = frame* , ##2 ] }
+              { \begin{frame} < ##1 > [ fragile , environment = frame* , ##2 ] }
+          }
+          { \end{frame} }
+      }
   }
 \ExplSyntaxOff
 %</beamer>
@@ -55,6 +75,16 @@
 \cs_new_eq:NN \__osglecture_adapter_book_chapter \chapter
 \cs_new_eq:NN \__osglecture_adapter_book_frame \frame
 \cs_new_eq:NN \__osglecture_adapter_book_endframe \endframe
+\cs_new_protected:Npn \__osglecture_adapter_book_retokenize:n #1
+  {
+    \group_begin:
+      \cs_set:Npn \obeyedline { ^^J }
+      \use:e
+        {
+          \group_end:
+          \tl_retokenize:n {#1}
+        }
+  }
 \cs_new_protected:Npn \osglecture_adapter_lecture:nnn #1#2#3
   {
     \OsgLectureStandaloneTF
@@ -86,8 +116,26 @@
     \RenewDocumentEnvironment {frame} { D<> {all} O{} +b }
       { \osglecture_modes_if_reveal:nT {##1} {##3} }
       { }
-    \NewDocumentEnvironment {frame*} { D<> {all} O{} +b }
-      { \osglecture_modes_if_reveal:nT {##1} {##3} }
+    % \ldeen{Wie bei \cls*{ltx-talk} ist \env{frame*} die Form für
+    % verbatimhaltigen Inhalt (\cs{verb}, \env{verbatim}, \env{minted},
+    % Terminalumgebungen): der Rumpf wird mit dem Argumenttyp \code{c}
+    % wörtlich gesammelt und nur dann mit den aktuellen Kategoriecodes neu
+    % gelesen, wenn der Frame in dieser Ausgabe erscheint. Ein ausgeblendeter
+    % Frame wird so verworfen, ohne dass sein Inhalt je tokenisiert wird.
+    % Wie dort geht Text, der in derselben Quellzeile auf den
+    % Umgebungsbeginn folgt, verloren.}{As in \cls*{ltx-talk}, \env{frame*}
+    % is the form for content with verbatim material (\cs{verb},
+    % \env{verbatim}, \env{minted}, terminal environments): the body is
+    % collected literally with the \code{c} argument type and re-read with
+    % the current category codes only if the frame appears in this output.
+    % A hidden frame is thus discarded without its content ever being
+    % tokenized. As there, text following the start of the environment on
+    % the same source line is lost.}
+    \NewDocumentEnvironment {frame*} { D<> {all} O{} c }
+      {
+        \osglecture_modes_if_reveal:nT {##1}
+          { \__osglecture_adapter_book_retokenize:n {##3} }
+      }
       { }
     % \ldeen{Eine Overlayangabe an \cs{item} wird in der Langform
     % verschluckt; ohne das stünde sie als Text im Listenpunkt.}{An overlay
@@ -168,12 +216,63 @@
 %   output for collected remarks, wiring it in replaces this no-op
 %   without requiring any change at call sites of @2.}
 %   {\cls*{ltx-talk}}{\cs{Note}}
+% \ldeen{Gemeinsamer Quelltext stammt oft aus \cls*{beamer}-Projekten und
+%   trägt deren Frame-Optionen. @1 kennt davon nur \code{label}; alle
+%   anderen wären unbekannte Schlüssel. Der Adapter bildet die
+%   gebräuchlichen auf die Entsprechungen von @1 ab: \code{t}, \code{c}
+%   und \code{b} auf \code{vertical-alignment}, \code{allowframebreaks}
+%   (mit optionalem Anteil) auf \code{auto-break} und
+%   \code{auto-break-coverage}. \code{fragile} hat in @1 keine Aufgabe,
+%   weil dort \env{frame*} verbatimhaltigen Inhalt aufnimmt; die Option
+%   wird angenommen, beim ersten Auftreten aber mit einer Warnung
+%   quittiert, denn ein \env{frame} mit Verbatim-Inhalt scheitert
+%   trotzdem.}{Shared source often comes from \cls*{beamer} projects and
+%   carries their frame options. Of these, @1 only knows \code{label};
+%   all others would be unknown keys. The adapter maps the common ones to
+%   @1's equivalents: \code{t}, \code{c}, and \code{b} to
+%   \code{vertical-alignment}, \code{allowframebreaks} (with an optional
+%   share) to \code{auto-break} and \code{auto-break-coverage}.
+%   \code{fragile} has no job in @1, where \env{frame*} takes verbatim
+%   content; the option is accepted but answered with a warning on first
+%   use, since a \env{frame} with verbatim content fails regardless.}
+%   {\cls*{ltx-talk}}
+\msg_new:nnn { osglecture } { ltx-talk-fragile }
+  {
+    Frame~option~'fragile'~has~no~effect~with~ltx-talk.~Use~the~
+    frame*~environment~for~frames~with~verbatim~content.~This~warning~
+    is~given~only~once.
+  }
+\bool_new:N \g__osglecture_adapter_lttalk_fragile_bool
+\cs_new_protected:Npn \__osglecture_adapter_lttalk_fragile:
+  {
+    \bool_if:NF \g__osglecture_adapter_lttalk_fragile_bool
+      {
+        \bool_gset_true:N \g__osglecture_adapter_lttalk_fragile_bool
+        \msg_warning:nn { osglecture } { ltx-talk-fragile }
+      }
+  }
 \cs_new_protected:Npn \osglecture_adapter_install:
   {
     \OsgLectureStandaloneTF
       { }
       { \cs_if_exist:NF \c@chapter { \newcounter { chapter } } }
     \NewDocumentCommand \Note { m } { }
+    \keys_define:nn { talk / frame }
+      {
+        t .meta:n = { vertical-alignment = top } ,
+        t .value_forbidden:n = true ,
+        c .meta:n = { vertical-alignment = center } ,
+        c .value_forbidden:n = true ,
+        b .meta:n = { vertical-alignment = bottom } ,
+        b .value_forbidden:n = true ,
+        allowframebreaks .code:n =
+          {
+            \keys_set:nn { talk / frame } { auto-break = true }
+            \tl_if_blank:nF {##1}
+              { \keys_set:nn { talk / frame } { auto-break-coverage = {##1} } }
+          } ,
+        fragile .code:n = { \__osglecture_adapter_lttalk_fragile: } ,
+      }
   }
 \ExplSyntaxOff
 %</ltx-talk>
@@ -186,6 +285,16 @@
 \cs_new_eq:NN \__osglecture_adapter_scrbook_chapter \chapter
 \cs_new_eq:NN \__osglecture_adapter_scrbook_frame \frame
 \cs_new_eq:NN \__osglecture_adapter_scrbook_endframe \endframe
+\cs_new_protected:Npn \__osglecture_adapter_scrbook_retokenize:n #1
+  {
+    \group_begin:
+      \cs_set:Npn \obeyedline { ^^J }
+      \use:e
+        {
+          \group_end:
+          \tl_retokenize:n {#1}
+        }
+  }
 \cs_new_protected:Npn \osglecture_adapter_lecture:nnn #1#2#3
   {
     \OsgLectureStandaloneTF
@@ -217,8 +326,26 @@
     \RenewDocumentEnvironment {frame} { D<> {all} O{} +b }
       { \osglecture_modes_if_reveal:nT {##1} {##3} }
       { }
-    \NewDocumentEnvironment {frame*} { D<> {all} O{} +b }
-      { \osglecture_modes_if_reveal:nT {##1} {##3} }
+    % \ldeen{Wie bei \cls*{ltx-talk} ist \env{frame*} die Form für
+    % verbatimhaltigen Inhalt (\cs{verb}, \env{verbatim}, \env{minted},
+    % Terminalumgebungen): der Rumpf wird mit dem Argumenttyp \code{c}
+    % wörtlich gesammelt und nur dann mit den aktuellen Kategoriecodes neu
+    % gelesen, wenn der Frame in dieser Ausgabe erscheint. Ein ausgeblendeter
+    % Frame wird so verworfen, ohne dass sein Inhalt je tokenisiert wird.
+    % Wie dort geht Text, der in derselben Quellzeile auf den
+    % Umgebungsbeginn folgt, verloren.}{As in \cls*{ltx-talk}, \env{frame*}
+    % is the form for content with verbatim material (\cs{verb},
+    % \env{verbatim}, \env{minted}, terminal environments): the body is
+    % collected literally with the \code{c} argument type and re-read with
+    % the current category codes only if the frame appears in this output.
+    % A hidden frame is thus discarded without its content ever being
+    % tokenized. As there, text following the start of the environment on
+    % the same source line is lost.}
+    \NewDocumentEnvironment {frame*} { D<> {all} O{} c }
+      {
+        \osglecture_modes_if_reveal:nT {##1}
+          { \__osglecture_adapter_scrbook_retokenize:n {##3} }
+      }
       { }
     % \ldeen{Eine Overlayangabe an \cs{item} wird in der Langform
     % verschluckt; ohne das stünde sie als Text im Listenpunkt.}{An overlay

@@ -1,0 +1,18 @@
+\input regression-test
+\documentclass[standalone,doctype=slides,profile=beamer]{osglecture}
+\usepackage{fancyvrb}
+\begin{document}
+\START
+\begin{frame*}
+  \TYPE{star-frame=shown}
+  \verb|$%#_\{|
+  \begin{Verbatim}
+a %#$_\ b
+  \end{Verbatim}
+\end{frame*}
+\begin{frame*}<1>[t]
+  \TYPE{star-frame-overlay=shown}
+  \verb|x%y|
+\end{frame*}
+\END
+\end{document}

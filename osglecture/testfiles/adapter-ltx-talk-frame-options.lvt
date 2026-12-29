@@ -1,0 +1,36 @@
+\input regression-test
+\DocumentMetadata{}
+\documentclass[standalone,doctype=slides,profile=ltx-talk]{osglecture}
+\usepackage{fancyvrb}
+\begin{document}
+\START
+\begin{frame}[t]
+  \TYPE{t=shown}
+\end{frame}
+\begin{frame}[c]
+  \TYPE{c=shown}
+\end{frame}
+\begin{frame}[b,label=frm-b]
+  \TYPE{b-label=shown}
+\end{frame}
+\begin{frame}[allowframebreaks]
+  \TYPE{allowframebreaks=shown}
+\end{frame}
+\begin{frame}[allowframebreaks=0.9]
+  \TYPE{allowframebreaks-share=shown}
+\end{frame}
+\begin{frame}[fragile]
+  \TYPE{fragile=shown}
+\end{frame}
+\begin{frame}[fragile=singleslide]
+  \TYPE{fragile-singleslide=shown}
+\end{frame}
+\begin{frame*}
+  \TYPE{star-frame=shown}
+  \verb|$%#_\{|
+  \begin{Verbatim}
+a %#$_\ b
+  \end{Verbatim}
+\end{frame*}
+\END
+\end{document}

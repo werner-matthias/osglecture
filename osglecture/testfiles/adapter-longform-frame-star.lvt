@@ -1,0 +1,43 @@
+\input regression-test
+\DocumentMetadata{}
+\documentclass[standalone,doctype=script,lang=de]{osglecture}
+\usepackage{fancyvrb}
+\newcommand\ShowGlyphs[1]{%
+  \directlua{
+    local chars = {}
+    local function collect(head)
+      for n in node.traverse(head) do
+        if n.id == node.id("glyph") then table.insert(chars, utf8.char(n.char))
+        elseif n.head then collect(n.head) end
+      end
+    end
+    collect(tex.box[0].head)
+    texio.write_nl("#1=" .. table.concat(chars))
+  }}
+\begin{document}
+\START
+\begin{frame*}
+  \TYPE{star-frame=shown}
+  \setbox0=\hbox{\verb|$%#_\{|}\ShowGlyphs{inline-verb}
+  \setbox0=\vbox{\hsize=20em
+  \begin{Verbatim}
+a %#$_\ b
+\end{frame}
+  \end{Verbatim}
+  }\ShowGlyphs{verbatim-env}
+  % \TYPE{comment=LEAKED}
+  \TYPE{after-comment=shown}
+  A
+  
+  \edef\CurrentMode{\ifvmode vertical\else horizontal\fi}%
+  \TYPE{after-blank-line=\CurrentMode}
+\end{frame*}
+\begin{frame*}<presentation>
+  \TYPE{hidden-star-frame=LEAKED}
+  \verb|{| unbalanced and \undefinedcommand
+\end{frame*}
+\begin{frame*}<article>[fragile]
+  \TYPE{article-star-frame=shown}
+\end{frame*}
+\END
+\end{document}

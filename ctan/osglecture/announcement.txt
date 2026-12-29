@@ -1,15 +1,1 @@
-This update restructures the bundle and separates the following standalone packages:
-
-- ansiterm
-- langselect
-- lttalk-themeengine
-- lttalk-theme-tuc-2019
-- osgdoc
-- osglistings
-- osgmodes
-- osgstyler
-- semcat
-- tagdirtree
-- tagpax
-
-The bundle now depends on langselect, osgmodes, and tagpax, which are distributed as separate packages.
+- Unify handling of verbatim
