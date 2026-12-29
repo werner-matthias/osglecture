@@ -1061,13 +1061,18 @@ sub _doctor {
     }
     if ($project->{present}) {
       print "Project:   $project->{path}\n";
-      print "Shell:     $project->{shell_escape}\n";
+      print "Project:   FAILED\n  $project->{error}\n"
+        if defined $project->{error};
+      print "Shell:     $project->{shell_escape}\n"
+        if defined $project->{shell_escape};
       for my $check (@{ $project->{checks} // [] }) {
         print "Project:   $check->{name} ", $check->{ok} ? 'OK' : 'FAILED',
           defined($check->{path}) ? " ($check->{path})" : '', "\n";
         print "  $check->{message}\n"
           if !$check->{ok} && defined $check->{message};
       }
+    } elsif (defined $project->{error}) {
+      print "Project:   FAILED\n  $project->{error}\n";
     } else {
       print "Project:   none (global checks only)\n";
     }
