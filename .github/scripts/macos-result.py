@@ -18,11 +18,11 @@ BADGE_BRANCH = "ci-badges"
 BADGE_FILE = "macos.svg"
 RESULTS = {
     # Badge label, SVG color, and Checks API conclusion.
-    "success": ("Passing", "#237a37", "success"),
-    "failure": ("Failing", "#b52324", "failure"),
-    "not-tested": ("Not tested", "#606060", "neutral"),
-    "cancelled": ("Cancelled", "#606060", "cancelled"),
-    "unknown": ("Unknown", "#606060", "action_required"),
+    "success": ("passing", "#237a37", "success"),
+    "failure": ("failing", "#b52324", "failure"),
+    "not-tested": ("not tested", "#606060", "neutral"),
+    "cancelled": ("cancelled", "#606060", "cancelled"),
+    "unknown": ("unknown", "#606060", "action_required"),
 }
 
 
@@ -178,7 +178,7 @@ def publish_badge(event):
 
     label, color, _ = RESULTS[os.environ["RESULT"]]
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="124" height="20" role="img" aria-label="macOS: {label}">
-  <title>macOS: {label}</title>
+  <title>Test - macOS: {label}</title>
   <rect width="124" height="20" rx="3" fill="{color}"/>
   <path d="M3 0H50V20H3Q0 20 0 17V3Q0 0 3 0Z" fill="#454545"/>
   <g fill="white" font-family="Verdana, sans-serif" font-size="11" text-anchor="middle">
