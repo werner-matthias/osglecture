@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: tests-macos-${{ github.ref }}
+  # Retrying an older run must not cancel the current run for the same ref.
+  group: ${{ github.run_attempt == 1 && format('tests-macos-{0}', github.ref) || format('tests-macos-retry-{0}', github.run_id) }}
   cancel-in-progress: true
 
 jobs:

@@ -1,8 +1,12 @@
 # OSG Lecture
 
 [![Linux](https://github.com/werner-matthias/osglecture/actions/workflows/tests-linux.yml/badge.svg)](https://github.com/werner-matthias/osglecture/actions/workflows/tests-linux.yml)
-[![macOS](https://github.com/werner-matthias/osglecture/actions/workflows/tests-macos.yml/badge.svg)](https://github.com/werner-matthias/osglecture/actions/workflows/tests-macos.yml)
+[![macOS](https://raw.githubusercontent.com/werner-matthias/osglecture/ci-badges/macos.svg)](https://github.com/werner-matthias/osglecture/actions/workflows/tests-macos.yml?query=branch%3Amain+event%3Apush)
 [![Windows](https://github.com/werner-matthias/osglecture/actions/workflows/tests-windows.yml/badge.svg)](https://github.com/werner-matthias/osglecture/actions/workflows/tests-windows.yml)
+
+The macOS badge reports the latest completed evaluation for pushes to `main`.
+**Not tested** means GitHub could not allocate a macOS runner, including after
+automatic retries. The **macOS · Test result** check links to the original run.
 
 A collection of LaTeX packages for generating lecture materials at the Operating Systems Group at the TU Chemnitz.
 It serves two main purposes:

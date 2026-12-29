@@ -1,0 +1,62 @@
+name: macOS test result
+
+on:
+  workflow_run:
+    workflows: ['Tests · macOS']
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  report:
+    name: Classify macOS result and retry runner allocation
+    if: github.event.workflow_run.path == '.github/workflows/tests-macos.yml'
+    runs-on: ubuntu-latest
+    timeout-minutes: 245
+    permissions:
+      actions: write
+      checks: write
+      contents: read
+    concurrency:
+      group: macos-result-${{ github.event.workflow_run.id }}
+      cancel-in-progress: false
+    outputs:
+      result: ${{ steps.result.outputs.result }}
+      attempt: ${{ steps.result.outputs.attempt }}
+      badge: ${{ steps.result.outputs.badge }}
+    steps:
+      # For workflow_run, github.sha belongs to the default branch. The
+      # completed run can come from a fork and supplies metadata only.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Report result
+        id: result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/macos-result.py report
+
+  badge:
+    name: Publish macOS README badge
+    needs: report
+    if: needs.report.outputs.badge == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    concurrency:
+      group: macos-readme-badge
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Update badge for the latest default-branch push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.report.outputs.result }}
+          ATTEMPT: ${{ needs.report.outputs.attempt }}
+        run: python3 .github/scripts/macos-result.py badge
