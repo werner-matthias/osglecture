@@ -12,6 +12,7 @@
 -- repository root.
 
 local packages = dofile("tools/packages.lua")
+local lfs = require("lfs")
 
 local AUTHOR     = "Matthias Werner"
 local REPOSITORY = "https://github.com/werner-matthias/osglecture"
@@ -275,12 +276,13 @@ end
 -- unit; they stay out of the CTAN upload (see build.lua, copyctan).
 local function has_visual_tests(unit)
   for _, entry in ipairs(members(unit)) do
-    local handle = io.popen("git ls-files -- '" .. entry.name
-      .. "/testfiles/*.pvt' '" .. entry.name .. "/testfiles/*.tpf'")
-    local listing = handle and handle:read("*a") or ""
-    if handle then handle:close() end
-    if listing:find("%S") then
-      return true
+    local directory = entry.name .. "/testfiles"
+    if lfs.attributes(directory, "mode") == "directory" then
+      for name in lfs.dir(directory) do
+        if name:match("%.pvt$") or name:match("%.tpf$") then
+          return true
+        end
+      end
     end
   end
   return false

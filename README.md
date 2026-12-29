@@ -96,6 +96,18 @@ To build a TDS archive of the complete collection instead, run
 and writes `ctan/osglecture-collection.tds.zip`; extract the archive into a
 personal or local TeX tree and refresh its filename database if necessary.
 
+To rebuild from the TDS archive, copy `source/luatex/osglecture/` to a
+writable directory. Run `l3build check` there to test the collection and
+`l3build install --full --texmfhome=<destination>` to build and install into
+a separate TeX tree. The source copy includes all sibling packages and can
+also run `l3build tdscollection` without a Git checkout.
+
+The visual test inputs (`.pvt`) are included. In a source copy, the default
+check skips visual tests that still need a local reference (`.tpf`).
+For example, from `lttalk-themeengine/` run `l3build save visual-minimal`
+to generate that reference and `l3build check visual-minimal` to compare
+against it.
+
 The `install` command installs into your personal TeX tree (`TEXMFHOME`). The build tool `osgdocmk`
 ends up in `TEXMFHOME/scripts/osgdocmk/`, which is not on `PATH`; `l3build install`
 prints a note if `osgdocmk` cannot be found. On Linux and macOS, link it once:

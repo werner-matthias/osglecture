@@ -153,28 +153,55 @@ end
   source/<tdsroot>/<bundle>, which therefore mirrors the package tree.
 --]]
 local ctan_excluded = { "%.pvt$", "%.tpf$" }
+local collection_source_manifest = "tools/tds-source-files.txt"
 
-local function git_tracked_files(dir)
+local function release_files(dir)
+  local manifest = io.open(maindir .. "/" .. collection_source_manifest, "r")
+  if manifest then
+    local root = abspath(maindir):gsub('^"(.*)"$', '%1')
+    local directory = abspath(dir):gsub('^"(.*)"$', '%1')
+    local prefix = directory == root and "" or directory:sub(#root + 2) .. "/"
+    local files = { }
+    for path in manifest:lines() do
+      if path:sub(1, #prefix) == prefix then
+        local relative = path:sub(#prefix + 1)
+        if fileexists(dir .. "/" .. relative) then
+          table.insert(files, relative)
+        end
+      end
+    end
+    manifest:close()
+    return files
+  end
+
   local handle = assert(io.popen("git -C " .. dir .. " ls-files -s -- ."))
   local files = { }
   for line in handle:lines() do
     local mode, path = line:match("^(%d+) %x+ %d+\t(.+)$")
     if mode and mode ~= "120000" then
-      local excluded = false
-      for _, pattern in ipairs(ctan_excluded) do
-        excluded = excluded or path:match(pattern) ~= nil
-      end
-      if path:match("^%.[^/]") or path:match("/%.[^/]") then
-        print("copyctan: hidden file " .. dir .. "/" .. path
-          .. " is not distributed")
-      elseif not excluded then
-        table.insert(files, path)
-      end
+      table.insert(files, path)
     end
   end
   local ok = handle:close()
   if not ok then
     error("copyctan: cannot list tracked files in " .. dir)
+  end
+  return files
+end
+
+local function ctan_files(dir)
+  local files = { }
+  for _, path in ipairs(release_files(dir)) do
+    local excluded = false
+    for _, pattern in ipairs(ctan_excluded) do
+      excluded = excluded or path:match(pattern) ~= nil
+    end
+    if path:match("^%.[^/]") or path:match("/%.[^/]") then
+      print("copyctan: hidden file " .. dir .. "/" .. path
+        .. " is not distributed")
+    elseif not excluded then
+      table.insert(files, path)
+    end
   end
   return files
 end
@@ -194,7 +221,7 @@ local function copy_listed(sourcedir, files, ...)
 end
 
 local function copy_tracked(sourcedir, ...)
-  local files = git_tracked_files(sourcedir)
+  local files = ctan_files(sourcedir)
   if #files == 0 then
     print("copyctan: no tracked files in " .. sourcedir)
     return 1
@@ -289,7 +316,7 @@ if is_module then
     rmdir(tdsdir .. "/source/" .. moduledir)
     local examples, support = owned_assets()
     -- The examples of the module itself belong to the documentation tree.
-    local own, examplefiles = git_tracked_files("."), { }
+    local own, examplefiles = ctan_files("."), { }
     if #own == 0 then
       error("copyctan: no tracked files in module directory")
     end
@@ -393,10 +420,43 @@ local with_distributed_docs =
   or target == "install"
 
 if is_module then
+  -- Ship the l3build test configurations alongside the package sources.
+  table.insert(sourcefiles, "config-*.lua")
   docfiles = docfiles or { }
   if with_distributed_docs then
     table.insert(docfiles, module .. "-en.pdf")
     table.insert(docfiles, module .. "-de.pdf")
+  end
+
+  if fileexists(maindir .. "/" .. collection_source_manifest) then
+    local function check_with_local_references(check_target)
+      return function(names)
+        if not names or not next(names) then
+          local skipped = { }
+          for _, file in ipairs(filelist(testfiledir, "*" .. pvtext)) do
+            local name = file:sub(1, -#pvtext - 1)
+            if not fileexists(testfiledir .. "/" .. name .. lvtext)
+              and not fileexists(testfiledir .. "/" .. name .. tpfext) then
+              for _, engine in ipairs(checkengines) do
+                if not fileexists(testfiledir .. "/" .. name .. "." .. engine .. tpfext) then
+                  table.insert(excludetests, name)
+                  table.insert(skipped, name)
+                  break
+                end
+              end
+            end
+          end
+          if #skipped > 0 then
+            print("Visual tests awaiting local references: " .. table.concat(skipped, ", "))
+          end
+        end
+        return check_target(names)
+      end
+    end
+    for _, target_name in ipairs({ "check", "bundlecheck" }) do
+      local check_target = target_list[target_name]
+      check_target.func = check_with_local_references(check_target.func)
+    end
   end
 else
   docfiles = docfiles or (
@@ -649,6 +709,33 @@ local function ctan_of_bundle(names)
   return errorlevel
 end
 
+local function stage_collection_sources(stage)
+  local source = stage .. "/source"
+  local errorlevel = rmdir(source)
+  if errorlevel ~= 0 then return errorlevel end
+  local destination = source .. "/" .. tdsroot .. "/" .. bundle
+  local included = {
+    ["build.lua"] = true, ["README.md"] = true, LICENSE = true,
+    ctan = true, ["development-docs"] = true, examples = true, images = true,
+    support = true, tools = true, [".github"] = true,
+  }
+  for _, name in ipairs(modules) do included[name] = true end
+  local files = { }
+  for _, path in ipairs(release_files(".")) do
+    local top = path:match("^[^/]+")
+    if included[top] and fileexists(path) and not path:match("%.tpf$")
+      and path ~= "ctan/osglecture-collection.tds.zip" then
+      table.insert(files, path)
+    end
+  end
+  errorlevel = copy_listed(".", files, destination)
+  if errorlevel ~= 0 then return errorlevel end
+  local manifest = assert(io.open(destination .. "/" .. collection_source_manifest, "wb"))
+  assert(manifest:write(table.concat(files, "\n"), "\n"))
+  assert(manifest:close())
+  return 0
+end
+
 if not is_module and target_list and target_list.ctan then
   target_list.ctan.stdfunc = target_list.ctan.bundle_func
   target_list.ctan.bundle_func = ctan_of_bundle
@@ -678,6 +765,9 @@ if not is_module and target_list and target_list.ctan then
       options.texmfhome = stage
       errorlevel = install_bundle_docs()
       options.texmfhome = saved_home
+      if errorlevel ~= 0 then return errorlevel end
+
+      errorlevel = stage_collection_sources(builddir .. "/collection-tds")
       if errorlevel ~= 0 then return errorlevel end
 
       local archive = "ctan/osglecture-collection.tds.zip"
