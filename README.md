@@ -87,20 +87,44 @@ The `TL ...` columns are read from the expectations in the workflow above;
 <!-- END MODULE VERSIONS -->
 
 ## Installation
+
+### Installation from TeX Live
+
+Once the packages are available for your TeX Live release, you can install
+them with `tlmgr`. Until then, use one of the methods below.
+
+### Installation from the repository
+
+Clone the repository and run the following commands from its root.
+
+```sh
+l3build check  # optional
+l3build install --full
 ```
-l3build check
-l3build install --full 
-```
+
+The `install` command installs into your personal TeX tree (`TEXMFHOME`).
+
 To build a TDS archive of the complete collection instead, run
 `l3build tdscollection` from the repository root. It builds the documentation
-and writes `ctan/osglecture-collection.tds.zip`; extract the archive into a
-personal or local TeX tree and refresh its filename database if necessary.
+and writes `ctan/osglecture-collection.tds.zip`.
+
+### Installation from a TDS archive
+
+Build the archive as described above or download
+[osglecture-collection.tds.zip](https://github.com/werner-matthias/osglecture/blob/main/ctan/osglecture-collection.tds.zip).
+Extract it directly into your personal TeX tree. Run
+`kpsewhich -var-value TEXMFHOME` to find that directory. For a system-wide
+installation, use `TEXMFLOCAL` and refresh that tree's filename database with
+`mktexlsr`.
+
+### Rebuilding from the TDS sources
 
 To rebuild from the TDS archive, copy `source/luatex/osglecture/` to a
 writable directory. Run `l3build check` there to test the collection and
-`l3build install --full --texmfhome=<destination>` to build and install into
-a separate TeX tree. The source copy includes all sibling packages and can
-also run `l3build tdscollection` without a Git checkout.
+`l3build install --full` to build and install it. To select a different
+destination, pass `--texmfhome=/path/to/texmf` and make sure your TeX
+installation searches that tree. You can also run `l3build tdscollection`
+from this directory without a Git checkout.
 
 The visual test inputs (`.pvt`) are included. In a source copy, the default
 check skips visual tests that still need a local reference (`.tpf`).
@@ -108,17 +132,27 @@ For example, from `lttalk-themeengine/` run `l3build save visual-minimal`
 to generate that reference and `l3build check visual-minimal` to compare
 against it.
 
-The `install` command installs into your personal TeX tree (`TEXMFHOME`). The build tool `osgdocmk`
-ends up in `TEXMFHOME/scripts/osgdocmk/`, which is not on `PATH`; `l3build install`
-prints a note if `osgdocmk` cannot be found. On Linux and macOS, link it once:
+### Running `osgdocmk`
+
+`osgdocmk` requires Perl 5.30 or later and `latexmk`. For a manual
+installation, the launcher is in `scripts/osgdocmk/` under the TEXMF tree
+you installed into. On Linux and macOS, you can link it into a directory
+on your `PATH`. For example, if you installed into `TEXMFHOME` and
+`$HOME/.local/bin` is on your `PATH`, use the following commands.
+
+```sh
+mkdir -p "$HOME/.local/bin"
+ln -s "$(kpsewhich -var-value TEXMFHOME)/scripts/osgdocmk/osgdocmk" "$HOME/.local/bin/osgdocmk"
 ```
-ln -s "$(kpsewhich -var-value TEXMFHOME)/scripts/osgdocmk/osgdocmk" ~/.local/bin/osgdocmk
-```
-(any directory on your `PATH` will do). On Windows, add that directory to `PATH`;
-it contains the launcher `osgdocmk.cmd`. Afterwards check the installation with
-```
-osgdocmk doctor
-```
+
+On Windows, add the installed `scripts/osgdocmk/` directory, which contains
+`osgdocmk.cmd`, to your `PATH`.
+
+> [!TIP]
+> Run the following command to check your local `osgdocmk` and TeX setup.
+> ```sh
+> osgdocmk doctor
+> ```
 
 ## Documentation
 See `osglecture-manual-en.pdf` or `osglecture-manual-de.pdf` for a user documentation
