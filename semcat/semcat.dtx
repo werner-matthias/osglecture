@@ -268,17 +268,23 @@ Ordinary text with a \SemCat{B}{marked phrase} in the middle.
   hinweg -- markiert die Umgebung \code{SemCatMark} den Inhalt gemäß
   dem für die Kategorie (und den aktiven Modus) aufgelösten Stil.
   Ein Randbalken wird dabei nicht wie beim früheren, changebar-basierten
-  Vorgänger über die Output-Routine gezeichnet, sondern zeilenweise über
-  einen \LuaLaTeX-Callback -- dadurch übersteht er Seitenumbrüche ohne
-  Sonderbehandlung:
+  Vorgänger über die Output-Routine gezeichnet: \LuaLaTeX\ merkt sich beim
+  Umbrechen die markierten Zeilen und zeichnet beim Ausgeben jeder Seite
+  einen durchgehenden Balken je zusammenhängendem Lauf. Er überdeckt
+  Durchschuss, Absatz-, Listen- und Formelabstände, bleibt auch in Listen
+  am Textrand und wird an Seitenumbrüchen einfach je Seite gezeichnet.
+  Fußnoten gehören nicht zur Markierung:
 }{
   For whole passages -- even across multiple paragraphs and page
   breaks -- the \code{SemCatMark} environment marks the content
   according to the style resolved for the category (and the active
   mode). A margin bar is not drawn via the output routine the way the
-  former, changebar-based predecessor did, but line by line via a
-  \LuaLaTeX{} callback -- so it survives page breaks without special
-  handling:
+  former, changebar-based predecessor did: \LuaLaTeX{} records the marked
+  lines while breaking paragraphs and, when each page is shipped out,
+  draws one continuous bar per run of marked lines. It covers interline,
+  paragraph, list, and display skips, stays at the text edge inside
+  lists, and is simply drawn per page across page breaks. Footnotes are
+  not part of the marking:
 }
 
 \begin{verbatim}
@@ -1014,12 +1020,12 @@ becomes redundant.}
 
 % ---------------------------------------------------------------------
 % Margin bar rendering: a continuous, page-break-safe rule in the left
-% margin, drawn per output line by a LuaTeX post_linebreak_filter
-% callback (semcat.lua) rather than by hooking the output routine the
-% way changebar does. \g__semcat_bar_box holds a plain \vrule, freshly
-% colored per use; the callback clones it per line and only needs to
-% know which box register to read, so no color/dimension state has to
-% cross the Lua boundary beyond that one integer.
+% margin. Lines are marked at paragraph-breaking time
+% (post_linebreak_filter); the rule itself is drawn per page and run of
+% marked lines at shipout (pre_shipout_filter), when all glue is set, so
+% it covers interline and paragraph skips without gaps (semcat.lua).
+% \g__semcat_bar_box holds a plain \vrule, freshly colored per use; Lua
+% keeps a copy as the template for that marking.
 % ---------------------------------------------------------------------
 \newbox\g__semcat_bar_box
 \dim_new:N \l__semcat_bar_thickness_dim
@@ -1032,9 +1038,37 @@ becomes redundant.}
 % safe across line and page breaks; without it, the color set here
 % would bleed into later text once the box \g__semcat_bar_box is
 % cloned from is reused repeatedly throughout the document.}
+% \ldeen{Der Balken wird erst beim Ausgeben der Seite gezeichnet (siehe
+% \file{semcat.lua}); hier entsteht nur die Vorlage. Das einleitende
+% \cs{par} schließt einen noch offenen Absatz vor der Markierung, der sonst
+% erst innerhalb der Umgebung umbrochen und damit mitmarkiert würde. Die
+% Vorlage ist ein Artefakt, damit der Balken im getaggten PDF nicht als
+% Inhalt erscheint.}{The bar is drawn only when the page is shipped out
+% (see \file{semcat.lua}); this merely builds the template. The leading
+% \cs{par} ends a paragraph still open before the marking, which would
+% otherwise be broken only inside the environment and thus be marked too.
+% The template is an artifact, so the bar does not appear as content in
+% tagged PDF.}
+% \ldeen{Fußnoten gehören nicht zur Markierung, auch wenn sie in ihr
+% stehen (wie beim Vorgänger auf changebar-Basis). Der Fußnotentext wird
+% innerhalb der Gruppe von \cs{insert} umbrochen; ein dort lokal gesetztes
+% Register sagt dem Lua-Filter, diese Zeilen nicht zu markieren.}{Footnotes
+% are not part of the marking even if they occur inside it (as with the
+% changebar-based predecessor). The footnote text is broken inside the
+% group of \cs{insert}; a register set locally there tells the Lua filter
+% not to mark these lines.}
+\int_new:N \l__semcat_bar_suspend_int
+\AddToHook { cmd/@makefntext/before } [ semcat/bar ]
+  { \int_set:Nn \l__semcat_bar_suspend_int { 1 } }
 \cs_new_protected:Npn \__semcat_bar_setup:n #1
   { % #1 = resolved, plain xcolor color name
-    \global\setbox\g__semcat_bar_box=\hbox{\color{#1}\vrule width \l__semcat_bar_thickness_dim}
+    \par
+    \global\setbox\g__semcat_bar_box=\hbox
+      {
+        \cs_if_exist:NT \tag_mc_begin:n { \tag_mc_begin:n { artifact } }
+        \color{#1}\vrule width \l__semcat_bar_thickness_dim
+        \cs_if_exist:NT \tag_mc_end: { \tag_mc_end: }
+      }
     \directlua{ semcat.bar_begin(\the\g__semcat_bar_box) }
   }
 \cs_new_protected:Npn \__semcat_bar_teardown:

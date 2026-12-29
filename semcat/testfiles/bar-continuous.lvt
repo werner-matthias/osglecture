@@ -1,0 +1,82 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage{semcat}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.5\baselineskip plus .25\baselineskip}
+\SemCatDefine{H}[title={Geschichte}, color=blue, style=bar]
+\SemCatDefine{T}[title={Technik}, color=orange, style=bar]
+% Test-only inspector, run after semcat has drawn its bars: per page it
+% reports the bar marks of the text lines as runs ("<mark>x<count>") and
+% every drawn bar with its length in whole points.
+\directlua{
+  local attr = luatexbase.attributes["semcat_bar"]
+  local hlist, vlist, rule = node.id("hlist"), node.id("vlist"), node.id("rule")
+  local page = 0
+  local function walk(box, marks, bars)
+    for n in node.traverse(box.list) do
+      if n.id == hlist and n.width == 0 and n.height == 0 and n.depth == 0
+          and n.list then
+        for r in node.traverse_id(rule, n.list) do
+          if r.depth > 0 then
+            bars[\string#bars + 1] = tostring(math.floor(r.depth / 65536 + 0.5))
+          end
+        end
+      elseif n.id == hlist or n.id == vlist then
+        local m = node.has_attribute(n, attr)
+        if m then marks[\string#marks + 1] = m else walk(n, marks, bars) end
+      end
+    end
+  end
+  luatexbase.add_to_callback("pre_shipout_filter", function(head)
+    page = page + 1
+    local marks, bars = {}, {}
+    walk(head, marks, bars)
+    local runs, last, count = {}, nil, 0
+    for _, m in ipairs(marks) do
+      if m == last then count = count + 1
+      else
+        if last then runs[\string#runs + 1] = last .. "x" .. count end
+        last, count = m, 1
+      end
+    end
+    if last then runs[\string#runs + 1] = last .. "x" .. count end
+    texio.write_nl("page " .. page .. ": lines " .. table.concat(runs, " ")
+      .. "; bars " .. table.concat(bars, ","))
+    return true
+  end, "test.inspect")
+  luatexbase.declare_callback_rule("pre_shipout_filter",
+    "semcat.bar", "before", "test.inspect")
+}
+\newcommand\Text{Lorem ipsum dolor sit amet, consectetuer adipiscing elit, ut
+  purus elit, vestibulum ut, placerat ac, adipiscing vitae, felis; curabitur
+  dictum gravida mauris, nam arcu libero, nonummy eget, consectetuer id.}
+\begin{document}
+\START
+% The open paragraph before the marking must not be marked.
+\Text
+\begin{SemCatMark}[category=H]
+\Text\footnote{A footnote is never marked.}
+
+\Text
+\begin{itemize}
+  \item \Text
+  \item Short.
+\end{itemize}
+Display:
+\[ a + b = c \]
+\Text
+\end{SemCatMark}
+\begin{SemCatMark}[category=T]
+\Text
+\end{SemCatMark}
+\Text
+\newpage
+% A marking across a page break yields one bar per page.
+\begin{SemCatMark}[category=H]
+\Text\par\Text\par\Text\par\Text\par\Text\par\Text\par\Text\par\Text\par
+\Text\par\Text\par\Text\par\Text\par\Text\par\Text\par\Text\par\Text\par
+\Text\par\Text\par\Text\par\Text\par\Text\par\Text\par\Text\par\Text\par
+\end{SemCatMark}
+\clearpage
+\END
+\end{document}
