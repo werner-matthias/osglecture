@@ -1,1 +1,2 @@
 - add lecturemode* für verbatim 
+- add onlyenv, uncoverenv, visibleenv, and invisibleenv
