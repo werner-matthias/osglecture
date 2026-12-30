@@ -1,1 +1,2 @@
 - fix: slug and indent for bars
+- fix: tagging in case of vertical mode

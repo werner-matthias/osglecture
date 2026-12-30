@@ -1418,6 +1418,15 @@ becomes redundant.}
         \str_if_eq:nnTF {#2} { true }
           { \__semcat_qr_box:nnn {#4} {#5} { \l__semcat_tmp_color_tl } }
           {
+            % \ldeen{Direkt nach einer Liste (vertikaler Modus) bringt
+            % \cs{marginnote} unter Tagging die Absatzzählung von
+            % \pkg{tagpdf} durcheinander (ein Ende mehr als Anfänge). Ein
+            % \cs{par} im vertikalen Modus setzt nichts, beendet aber den
+            % Listenende-Zustand.}{Directly after a list (vertical mode),
+            % \cs{marginnote} under tagging upsets \pkg{tagpdf}'s paragraph
+            % count (one end more than beginnings). A \cs{par} in vertical
+            % mode typesets nothing but ends the end-of-list state.}
+            \mode_if_vertical:T { \par }
             \marginnote[{\__semcat_qr_box:nnn {#4} {#5} { \l__semcat_tmp_color_tl }}]
               {\raggedleft\__semcat_qr_box:nnn {#4} {#5} { \l__semcat_tmp_color_tl }}[#6]
           }

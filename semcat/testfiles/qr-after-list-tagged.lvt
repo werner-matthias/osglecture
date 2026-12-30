@@ -1,0 +1,25 @@
+\input regression-test.tex
+\DocumentMetadata{tagging=on,lang=en-US}
+\documentclass{article}
+\usepackage{semcat}
+\SemCatDefine{G}[title={General}]
+\begin{document}
+\START
+\OMIT
+
+% A margin QR code directly after a list, still in vertical mode: tagpdf's
+% paragraph count must stay balanced (the end-of-document check would
+% otherwise report one end more than beginnings).
+Before.
+\begin{description}
+  \item[a] b
+\end{description}%
+\SemCatQR[G]{https://example.org}{Example}
+After.
+\par
+\TIMO
+\ExplSyntaxOn
+\TYPE{paragraph~balance:~\int_eval:n { \g__tag_para_main_begin_int - \g__tag_para_main_end_int }}
+\ExplSyntaxOff
+\END
+\end{document}
