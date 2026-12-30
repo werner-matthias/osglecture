@@ -46,6 +46,7 @@ end
 -- ============================================================
 -- locator parsing: "github:<owner>/<repo>@<ref>/<path>"
 --                  "gist:<owner>/<gist-id>/<filename>"
+--                  "repo:<name>/<path>" (repository declared in TeX)
 -- ============================================================
 local function parse_locator(locator)
   local owner, repo, ref, path = locator:match("^github:([^/]+)/([^@/]+)@([^/]+)/(.+)$")
@@ -58,6 +59,13 @@ local function parse_locator(locator)
       kind = "github", owner = owner, repo = repo, ref = ref, path = path,
       source_key = owner .. "/" .. repo .. "@" .. ref, file_key = path,
     }
+  end
+  local rname, rpath = locator:match("^repo:([^/]+)/(.+)$")
+  if rname then
+    if not (is_safe_component(rname) and is_safe_path(rpath)) then
+      error("osglistings: unsafe characters in locator '" .. locator .. "'")
+    end
+    return { kind = "repo", name = rname, path = rpath, file_key = rpath }
   end
   local gowner, gid, fname = locator:match("^gist:([^/]+)/([^/]+)/(.+)$")
   if gowner then
@@ -74,13 +82,120 @@ end
 M.parse_locator = parse_locator
 
 function M.is_remote(locator)
-  return locator ~= nil and (locator:match("^gist:") ~= nil or locator:match("^github:") ~= nil)
+  return locator ~= nil and (locator:match("^gist:") ~= nil or locator:match("^github:") ~= nil
+    or locator:match("^repo:") ~= nil)
+end
+
+-- ============================================================
+-- declared repositories: one uniform "repo:<name>/<path>" locator,
+-- whatever the host. A local checkout, if given and present, is the
+-- source of the file (no network on compile); otherwise the file is
+-- fetched once through the host's raw URL into the cache. View and raw
+-- URLs come from host presets or explicit templates with {URL}, {REF},
+-- and {PATH}.
+-- ============================================================
+local repositories = {}
+local host_templates = {
+  github = {
+    view = "https://github.com/{OWNER_REPO}/blob/{REF}/{PATH}",
+    raw  = "https://raw.githubusercontent.com/{OWNER_REPO}/{REF}/{PATH}",
+  },
+  gitlab = {
+    view = "{URL}/-/blob/{REF}/{PATH}",
+    raw  = "{URL}/-/raw/{REF}/{PATH}",
+  },
+}
+
+local function fill(template, values)
+  local out = template
+  for key, value in pairs(values) do
+    while out:find("{" .. key .. "}", 1, true) do
+      out = M.replace_once(out, "{" .. key .. "}", value)
+    end
+  end
+  return out
+end
+
+function M.declare_repository(o)
+  local name = o.name
+  if not is_safe_component(name) then
+    error("osglistings: invalid repository name '" .. tostring(name) .. "'")
+  end
+  local url = (o.url or ""):gsub("/+$", ""):gsub("%.git$", "")
+  if not url:match("^https?://[%w%-%._~/:]+$") then
+    error("osglistings: repository '" .. name .. "' needs an http(s) url, got '" .. url .. "'")
+  end
+  local ref = (o.ref ~= nil and o.ref ~= "") and o.ref or "main"
+  if not is_safe_path(ref) then
+    error("osglistings: unsafe characters in ref '" .. ref .. "' of repository '" .. name .. "'")
+  end
+  local host = (o.host ~= nil and o.host ~= "") and o.host or "auto"
+  if host == "auto" then
+    if url:match("^https?://github%.com/") then host = "github"
+    elseif url:match("gitlab") then host = "gitlab"
+    else host = "custom" end
+  end
+  local preset = host_templates[host] or {}
+  local view = (o.view_url ~= nil and o.view_url ~= "") and o.view_url or preset.view
+  local raw = (o.raw_url ~= nil and o.raw_url ~= "") and o.raw_url or preset.raw
+  if not raw then
+    error("osglistings: repository '" .. name .. "' on an unknown host needs raw-url"
+      .. " (and view-url) templates, or host=github|gitlab")
+  end
+  local local_dir = (o.local_dir ~= nil and o.local_dir ~= "")
+    and o.local_dir:gsub("/+$", "") or nil
+  repositories[name] = {
+    name = name, url = url, ref = ref, host = host, view = view, raw = raw,
+    local_dir = local_dir,
+    owner_repo = url:match("^https?://[^/]+/(.+)$") or "",
+  }
+end
+
+local function repository_urls(repo, path)
+  local values = { URL = repo.url, REF = repo.ref, PATH = path, OWNER_REPO = repo.owner_repo }
+  return repo.view and fill(repo.view, values) or "", fill(repo.raw, values)
+end
+
+local function lookup_repository(name)
+  local repo = repositories[name]
+  if not repo then
+    error("osglistings: unknown repository '" .. name .. "'; declare it with \\DeclareOsgListingsRepository")
+  end
+  return repo
+end
+
+function M.repository_local(name)
+  local repo = repositories[name]
+  return (repo and repo.local_dir) or ""
+end
+
+-- Host-specific credentials: a token is only ever sent to the host it
+-- belongs to.
+local function repository_headers(raw_url)
+  local h = { "User-Agent: osglistings" }
+  if raw_url:match("^https://raw%.githubusercontent%.com/") or raw_url:match("^https://github%.com/") then
+    local token = os.getenv("GITHUB_TOKEN")
+    if token and token ~= "" then h[#h + 1] = "Authorization: Bearer " .. token end
+  elseif raw_url:match("gitlab") then
+    local token = os.getenv("GITLAB_TOKEN")
+    if token and token ~= "" then h[#h + 1] = "PRIVATE-TOKEN: " .. token end
+  end
+  return h
 end
 
 -- RFC 3986 percent-encoding, for splicing arbitrary source text into an
 -- editor-url query string (the {CODE} placeholder).
+-- "~" is encoded as well although RFC 3986 leaves it unreserved: in TeX it
+-- would be an active character once the URL is handed back as tokens.
 function M.percent_encode(s)
-  return (s:gsub("[^%w%-%._~]", function(c) return string.format("%%%02X", c:byte()) end))
+  return (s:gsub("[^%w%-%._]", function(c) return string.format("%%%02X", c:byte()) end))
+end
+
+-- Escapes the characters TeX would misread when a finished URL is handed
+-- back as tokens: "%" (comment) and "#" (parameter). \href turns \% and
+-- \# back into the plain characters.
+function M.tex_escape_url(url)
+  return (url:gsub("[%%#]", function(c) return "\\" .. c end))
 end
 
 -- Plain (non-pattern) single-occurrence substring replacement. Used
@@ -493,15 +608,36 @@ function M.fetch(o)
   local cache_mode = o.cache or "true"
   local loc = parse_locator(locator)
   if not loc then error("osglistings: not a remote locator: " .. tostring(locator)) end
+  local view_url, raw_url
+  if loc.kind == "repo" then
+    local repo = lookup_repository(loc.name)
+    view_url, raw_url = repository_urls(repo, loc.path)
+    loc.view_url, loc.raw_url = view_url, raw_url
+    if repo.local_dir then
+      local local_path = repo.local_dir .. "/" .. loc.path
+      if lfs.attributes(local_path, "mode") == "file" then
+        return local_path, loc
+      end
+    end
+    loc.source_key = raw_url
+  end
   mkdir(cache_dir)
   local cache_hash = md5.sumhexa(locator)
   local content_path = cache_dir .. "/" .. cache_hash .. ".content"
   if cache_mode ~= "refresh" and lfs.attributes(content_path) then
-    return content_path
+    return content_path, loc
   end
 
   local content, sha, etag
-  if loc.kind == "github" then
+  if loc.kind == "repo" then
+    local tmp = os.tmpname()
+    local status = http_get(raw_url, repository_headers(raw_url), tmp)
+    local body = read(tmp, true); os.remove(tmp)
+    if status ~= 200 then
+      error("osglistings: could not fetch " .. raw_url .. " (HTTP " .. tostring(status) .. ")")
+    end
+    content, sha = body, md5.sumhexa(body)
+  elseif loc.kind == "github" then
     content = github_fetch_content(loc)
     sha = github_current_sha(loc.owner, loc.repo, loc.ref)
   else
@@ -517,7 +653,41 @@ function M.fetch(o)
     locator, loc.kind, loc.source_key, loc.file_key, cache_hash, md5.sumhexa(content), now_iso(),
   })
   origins_upsert(cache_dir, loc.kind, loc.source_key, sha, etag)
-  return content_path
+  return content_path, loc
+end
+
+-- ============================================================
+-- public: M.build_link -- fills an editor-url template. {CODE} is the
+-- percent-encoded source, {GIST_ID} the gist id, {VIEW_URL}/{RAW_URL} the
+-- repository URLs of a repo: source. If the result exceeds max_length
+-- (0 = no limit), or the template needs a value the source does not
+-- have, the fallback template is used instead (same placeholders,
+-- except {CODE}, and not length-limited); an unusable fallback yields no
+-- link at all.
+-- ============================================================
+function M.build_link(o)
+  local values = {
+    GIST_ID = o.gist_id or "", VIEW_URL = o.view_url or "", RAW_URL = o.raw_url or "",
+  }
+  local function try(template, primary)
+    if template == nil or template == "" then return nil end
+    for key, value in pairs(values) do
+      if value == "" and template:find("{" .. key .. "}", 1, true) then return nil end
+    end
+    local url = template
+    if template:find("{CODE}", 1, true) then
+      if not primary then return nil end
+      local f = io.open(o.path, "rb")
+      local content = f and f:read("*a") or ""
+      if f then f:close() end
+      url = M.replace_once(url, "{CODE}", M.percent_encode(content))
+    end
+    url = fill(url, values)
+    local max_length = tonumber(o.max_length) or 0
+    if primary and max_length > 0 and #url > max_length then return nil end
+    return url
+  end
+  return try(o.template, true) or try(o.fallback, false) or ""
 end
 
 -- ============================================================
@@ -572,6 +742,27 @@ function M.check_updates(cache_dir, opts)
         end
         if opts.refresh and all_refreshed then
           origins_upsert(cache_dir, "github", group.key, current)
+        end
+      elseif group.type == "repo" then
+        -- group.key is the file's raw URL: one request per cached file.
+        -- Files served from a local checkout never reach the cache.
+        for _, r in ipairs(group.rows) do
+          local tmp = os.tmpname()
+          local status = http_get(group.key, repository_headers(group.key), tmp)
+          local fresh = read(tmp, true); os.remove(tmp)
+          if status ~= 200 then
+            error("osglistings: could not fetch " .. group.key .. " (HTTP " .. tostring(status) .. ")")
+          end
+          if md5.sumhexa(fresh) ~= r[6] then
+            entry.changed = true
+            entry.stale_files[#entry.stale_files + 1] = r[1]
+            if opts.refresh then
+              write(cache_dir .. "/" .. r[5] .. ".content", fresh, true)
+              sources_upsert(cache_dir, { r[1], r[2], r[3], r[4], r[5], md5.sumhexa(fresh), now_iso() })
+              origins_upsert(cache_dir, "repo", group.key, md5.sumhexa(fresh))
+              entry.refreshed[#entry.refreshed + 1] = r[1]
+            end
+          end
         end
       else -- gist
         local gid = group.key:match("^[^/]+/(.+)$")

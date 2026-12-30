@@ -1,0 +1,12 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+local-path=checkout
+gitlab-short=https://play.rust-lang.org/?version=stable\&mode=debug\&edition=2021\&code=fn\%20main\%28\%29\%20\%7B\%0Aprintln\%21\%28\%22hi\%22\%29\%3B\%0A\%7D\%0A
+gitlab-view=https://gitlab.example.org/osg/aup-code/-/blob/v1.0/010/hello.rs
+gitlab-raw=https://gitlab.example.org/osg/aup-code/-/raw/v1.0/010/hello.rs
+gitlab-long=https://gitlab.example.org/osg/aup-code/-/blob/v1.0/010/hello.rs
+github-noeditor=https://github.com/osg/aup-code/blob/main/010/run.sh
+github-raw=https://raw.githubusercontent.com/osg/aup-code/main/010/run.sh
+custom-raw=https://forge.example.org/osg/aup-code/raw/main/010/run.sh
+none=[]
+language-limit=https://gitlab.example.org/osg/aup-code/-/raw/v1.0/010/hello.rs

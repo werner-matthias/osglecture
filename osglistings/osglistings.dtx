@@ -232,18 +232,103 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 \end{example}
 
 \begin{warnbox}{\ldeen{Achtung, Sicherheitsrisiko!}{Attention, Security Risk!}}
-\ldeen*{Ein @1- oder @2-Lokator benötigt zur Übersetzung @3 und ruft
+\ldeen*{Ein @1- oder @2-Lokator -- und ein @5-Lokator, dessen Datei
+  nicht im lokalen Checkout liegt -- benötigt zur Übersetzung @3 und ruft
   dabei intern @4 mit den Rechten des \TeX-Prozesses auf. Verwenden Sie
   diese Lokatoren nur in Dokumenten, deren Inhalt (und deren Lokatoren)
   Sie vertrauen -- ein böswillig gewählter Lokator könnte sonst beliebige
   Netzwerkanfragen unter Ihrer Identität auslösen.}
-  {A @1 or @2 locator requires compiling with @3 and internally invokes
+  {A @1 or @2 locator -- and a @5 locator whose file is not in the local
+  checkout -- requires compiling with @3 and internally invokes
   @4 with the \TeX{} process's own permissions. Only use these locators
   with documents (and locators) you trust -- a maliciously chosen
   locator could otherwise trigger arbitrary network requests under your
   identity.}
   {\code{gist:}}{\code{github:}}{\texttt{--shell-escape}}{\texttt{curl}}
+  {\code{repo:}}
 \end{warnbox}
+
+\subsection{\ldeen{Repositorys}{Repositories}}
+\ldeen*{Für Code, der in einem eigenen Repository gepflegt wird, gibt es
+  einen einheitlichen, vom Hoster unabhängigen Verweis. @1 meldet ein
+  Repository unter einem Namen an; danach verweist @2 auf eine Datei darin.
+  Ist ein lokaler Checkout angegeben und liegt die Datei dort, wird nur sie
+  gelesen -- beim Übersetzen gibt es dann keinerlei Netzzugriff, und
+  ausführbare Terminals können dieselben Dateien nutzen. Nur wenn die Datei
+  lokal fehlt, wird sie einmal über die Rohdatei-URL geholt und wie andere
+  Remote-Quellen gecacht.}
+  {Code maintained in a repository of its own is referenced in one uniform
+  way, independent of the hosting service. @1 registers a repository under
+  a name; afterwards @2 refers to a file in it. If a local checkout is given
+  and the file exists there, only that file is read -- compiling then
+  involves no network access at all, and executable terminals can use the
+  same files. Only if the file is missing locally is it fetched once through
+  the raw-file URL and cached like other remote sources.}
+  {\cs{DeclareOsgListingsRepository}\marg{name}\marg{keys}}
+  {\code{repo:}\meta{name}\code{/}\meta{path}}
+
+\begin{example}[code-only]
+  \DeclareOsgListingsRepository{aup}{
+    url   = https://gitlab.example.org/osg/aup-code,
+    ref   = v1.0,
+    local = ../Code,
+  }
+  \osglistinginput[style=editor]{rust}{repo:aup/010/euclid.rs}
+\end{example}
+
+\begin{description}
+  \item[\code{url}] \ldeen{Adresse des Repositorys (ein abschließendes
+    \code{.git} wird entfernt).}{address of the repository (a trailing
+    \code{.git} is removed).}
+  \item[\code{ref}] \ldeen{Branch, Tag oder Commit, Voreinstellung
+    \code{main}; für eine Druckausgabe empfiehlt sich ein Tag.}{branch, tag,
+    or commit, default \code{main}; a tag is advisable for a printed
+    edition.}
+  \item[\code{local}] \ldeen{Pfad des lokalen Checkouts, relativ zum
+    Verzeichnis, in dem übersetzt wird.}{path of the local checkout,
+    relative to the directory where the document is compiled.}
+  \item[\code{host}] \ldeen{\code{auto} (Voreinstellung; erkennt GitHub
+    und GitLab an der URL), \code{github}, \code{gitlab} oder
+    \code{custom}.}{\code{auto} (default; recognizes GitHub and GitLab
+    from the URL), \code{github}, \code{gitlab}, or \code{custom}.}
+  \item[\code{view-url}, \code{raw-url}] \ldeen{Vorlagen für die Ansichts-
+    und die Rohdatei-URL mit den Platzhaltern \code{\{URL\}},
+    \code{\{REF\}} und \code{\{PATH\}}; nötig für andere Hoster, etwa
+    Gitea.}{templates for the view and the raw-file URL with the
+    placeholders \code{\{URL\}}, \code{\{REF\}}, and \code{\{PATH\}};
+    needed for other hosts such as Gitea.}
+\end{description}
+
+\ldeen*{Für Links stehen in den Vorlagen zusätzlich @1 und @2 zur
+  Verfügung. Wird der aus @3 erzeugte Link länger als @4 (Voreinstellung
+  0, also ohne Grenze), oder gibt es für die Sprache keine Vorlage, gilt
+  der Ersatzlink @5: @6 (Voreinstellung, die Ansicht im Repository), @7,
+  @8 oder eine eigene Vorlage. Beide Schlüssel lassen sich mit @9 auch je
+  Sprache setzen, denn die Längengrenze ist meist eine Eigenschaft des
+  Online-Editors.}
+  {Templates for links can additionally use @1 and @2. If the link built
+  from @3 is longer than @4 (default 0, i.\,e.\ no limit), or if the
+  language has no template, the fallback link @5 applies: @6 (the default,
+  the view in the repository), @7, @8, or a template of its own. Both keys
+  can also be set per language with @9, since the length limit is usually
+  a property of the online editor.}
+  {\code{\{VIEW\_URL\}}}{\code{\{RAW\_URL\}}}{\code{editor-url}}
+  {\code{link-max-length}}{\code{link-fallback}}{\code{view}}{\code{raw}}
+  {\code{none}}{\code{editor-url-max-length}/\code{editor-url-fallback}}
+
+\begin{example}[code-only]
+  \DeclareOsgListingsLanguage{rust}{editor-url-max-length=8000}
+\end{example}
+
+\ldeen*{@1 liefert den lokalen Pfad eines Repositorys, etwa als
+  Arbeitsverzeichnis für \pkg*{ansiterm}. Zugangsdaten für einen Abruf
+  liest das Paket aus @2 bzw.\ @3 und schickt sie nur an den jeweiligen
+  Hoster.}
+  {@1 yields the local path of a repository, for instance as the working
+  directory for \pkg*{ansiterm}. Credentials for fetching are read from @2
+  or @3 and sent only to the respective host.}
+  {\cs{OsgListingsRepositoryPath}\marg{name}}{\code{GITHUB\_TOKEN}}
+  {\code{GITLAB\_TOKEN}}
 
 \subsection{\ldeen{Zeichengenaue Markierungen}{Character-level Marks}}
 \ldeen*{@1 legt an der Stelle, an der es im Quelltext steht, einen
@@ -819,6 +904,27 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 \prop_new:N \g__osglistings_lang_icon_prop
 \prop_new:N \g__osglistings_lang_url_prop
 \prop_new:N \g__osglistings_lang_gisturl_prop
+\prop_new:N \g__osglistings_lang_fallback_prop
+\prop_new:N \g__osglistings_lang_maxlength_prop
+\tl_new:N \l__osglistings_fallback_tl
+\tl_new:N \l__osglistings_maxlength_tl
+\tl_new:N \l__osglistings_linkfallback_tl
+\tl_new:N \l__osglistings_linkmaxlength_tl
+% \ldeen{Kurznamen für Ersatzlinks: \code{view} und \code{raw} stehen für
+%   die Ansichts- bzw. Rohdatei-URL eines Repositorys, \code{none} für keinen
+%   Ersatz; alles andere ist eine Vorlage.}{Short names for fallback links:
+%   \code{view} and \code{raw} stand for a repository's view and raw-file
+%   URL, \code{none} for no fallback; anything else is a template.}
+\cs_new_protected:Npn \__osglistings_fallback_template:nN #1 #2
+  {
+    \str_case:nnF {#1}
+      {
+        { view } { \tl_set:Nn #2 { {VIEW_URL} } }
+        { raw }  { \tl_set:Nn #2 { {RAW_URL} } }
+        { none } { \tl_clear:N #2 }
+      }
+      { \tl_set:Nn #2 {#1} }
+  }
 \keys_define:nn { osglistings/language }
   {
     % \ldeen{\code{.code:n} liefert den Slotnamen unexpandiert -- ohne
@@ -840,6 +946,20 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
     %   \code{\{CODE\}}, e.g.\ Rust Playground's \code{gist=} parameter) --
     %   \code{editor-url} remains the fallback for every other source.}
     editor-url-gist .code:n = \exp_args:NNx \prop_gput:Nnn \g__osglistings_lang_gisturl_prop { \l__osglistings_lang_name_tl } {#1},
+    % \ldeen{Ersatzlink und Längengrenze je Sprache, mit Vorrang vor den
+    %   gleichnamigen globalen Schlüsseln \code{link-fallback} und
+    %   \code{link-max-length}; die Grenze ist typischerweise eine
+    %   Eigenschaft des Online-Editors.}{Fallback link and length limit per
+    %   language, overriding the global keys \code{link-fallback} and
+    %   \code{link-max-length}; the limit is typically a property of the
+    %   online editor.}
+    editor-url-fallback .code:n =
+      {
+        \__osglistings_fallback_template:nN {#1} \l__osglistings_tmp_tl
+        \exp_args:NNe \prop_gput:NnV \g__osglistings_lang_fallback_prop
+          { \l__osglistings_lang_name_tl } \l__osglistings_tmp_tl
+      },
+    editor-url-max-length .code:n = \exp_args:NNx \prop_gput:Nnn \g__osglistings_lang_maxlength_prop { \l__osglistings_lang_name_tl } {#1},
   }
 \tl_new:N \l__osglistings_lang_name_tl
 \cs_new_protected:Npn \DeclareOsgListingsLanguage #1 #2
@@ -910,6 +1030,9 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
     link .tl_set:N = \l__osglistings_link_tl,
     link-display .choices:nn = { titlebar, label, none, qrcode }
       { \tl_set:Nx \l__osglistings_linkdisplay_tl { \l_keys_choice_tl } },
+    link-fallback .code:n =
+      { \__osglistings_fallback_template:nN {#1} \l__osglistings_linkfallback_tl },
+    link-max-length .tl_set:N = \l__osglistings_linkmaxlength_tl,
     palette .tl_set:N = \l__osglistings_palette_tl,
     % \ldeen{Nur für \cs{osglistinginput} relevant; siehe Abschnitt
     %   \glqq Zeichengenaue Markierungen\grqq.}{Only relevant for
@@ -969,7 +1092,8 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 \keys_set:nn { osglistings }
   {
     style = plain, title = {}, lang-icon = auto, link = {},
-    link-display = titlebar, palette = {}, tag = true,
+    link-display = titlebar, link-fallback = view, link-max-length = 0,
+    palette = {}, tag = true,
     tag-name = osglistings/code, cache = true,
     remote-check = manual, remote-refresh = false,
     marks = {}, marks-escape = §,
@@ -1115,35 +1239,53 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
     if not osglistings then
       tex.error("osglistings: the Lua module osglistings.lua was not found; remote sources are unavailable")
     else
-      local ok, result = pcall(osglistings.fetch, {
+      local ok, result, loc = pcall(osglistings.fetch, {
         locator = locator,
         cache_dir = "\luaescapestring{\jobname}.osglistings-cache",
         cache = "\luaescapestring{#2}",
       })
       if ok then
-        local loc = osglistings.parse_locator(locator)
         tex.print(bs .. "gdef" .. bs .. "gosglistingsresolvedpath{" .. result .. "}")
         tex.print(bs .. "gdef" .. bs .. "gosglistingsresolvedkind{" .. loc.kind .. "}")
         tex.print(bs .. "gdef" .. bs .. "gosglistingsresolvedgistid{" .. (loc.id or "") .. "}")
+        token.set_macro("gosglistingsresolvedviewurl", loc.view_url or "", "global")
+        token.set_macro("gosglistingsresolvedrawurl", loc.raw_url or "", "global")
       else
         tex.error("osglistings: could not fetch '" .. locator .. "': " .. tostring(result))
       end
     end
   }%
 }
-\newcommand\osglistingsluabuildlink[2]{%
-  % \#1 = editor-url template (may contain \{CODE\}/\{GIST\_ID\}), \#2 = resolved content path
+\newcommand\osglistingsluabuildlink[4]{%
+  % \#1 = editor-url template, \#2 = resolved content path, \#3 = fallback
+  % template, \#4 = maximum length of the primary link (0 = no limit);
+  % placeholders: \{CODE\}, \{GIST\_ID\}, \{VIEW\_URL\}, \{RAW\_URL\}
   \directlua{
-    local bs = string.char(92)
-    local url = "\luaescapestring{#1}"
-    url = osglistings.replace_once(url, "{GIST_ID}", "\luaescapestring{\gosglistingsresolvedgistid}")
-    if url:find("{CODE}", 1, true) then
-      local f = io.open("\luaescapestring{#2}", "rb")
-      local content = f and f:read("*a") or ""
-      if f then f:close() end
-      url = osglistings.replace_once(url, "{CODE}", osglistings.percent_encode(content))
+    token.set_macro("gosglistingsbuiltlink", osglistings.tex_escape_url(osglistings.build_link({
+      template = "\luaescapestring{#1}",
+      fallback = "\luaescapestring{#3}",
+      max_length = "\luaescapestring{#4}",
+      path = "\luaescapestring{#2}",
+      gist_id = "\luaescapestring{\gosglistingsresolvedgistid}",
+      view_url = "\luaescapestring{\gosglistingsresolvedviewurl}",
+      raw_url = "\luaescapestring{\gosglistingsresolvedrawurl}",
+    })), "global")
+  }%
+}
+\newcommand\osglistingsluadeclarerepository[7]{%
+  % \#1 name, \#2 url, \#3 ref, \#4 local checkout, \#5 host, \#6 view-url, \#7 raw-url
+  \directlua{
+    if not osglistings then
+      tex.error("osglistings: the Lua module osglistings.lua was not found; repositories are unavailable")
+    else
+      local ok, err = pcall(osglistings.declare_repository, {
+        name = "\luaescapestring{#1}", url = "\luaescapestring{#2}",
+        ref = "\luaescapestring{#3}", local_dir = "\luaescapestring{#4}",
+        host = "\luaescapestring{#5}", view_url = "\luaescapestring{#6}",
+        raw_url = "\luaescapestring{#7}",
+      })
+      if not ok then tex.error(tostring(err)) end
     end
-    tex.print(bs .. "gdef" .. bs .. "gosglistingsbuiltlink{" .. url .. "}")
   }%
 }
 \newcommand\osglistingsluacheckupdates[1]{%
@@ -1220,7 +1362,10 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 \cs_new_protected:Npn \__osglistings_input_path:nN #1 #2
   {
     \bool_gset_false:N \g__osglistings_was_remote_bool
-    \regex_match:nnTF { \A (?: gist | github ) : } {#1}
+    \gdef \gosglistingsresolvedviewurl { }
+    \gdef \gosglistingsresolvedrawurl { }
+    \gdef \gosglistingsresolvedgistid { }
+    \regex_match:nnTF { \A (?: gist | github | repo ) : } {#1}
       { \__osglistings_resolve_remote:nN {#1} #2 }
       { \tl_set:Nn #2 {#1} }
   }
@@ -1360,18 +1505,27 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
       {
         \tl_if_empty:NT \l__osglistings_link_tl
           {
+            \gdef \gosglistingsbuiltlink { }
             \tl_clear:N \l__osglistings_tmp_tl
             \tl_if_eq:NnT \g__osglistings_remote_kind_tl { gist }
               { \prop_get:NnNTF \g__osglistings_lang_gisturl_prop {#1} \l__osglistings_tmp_tl { } { } }
             \tl_if_empty:NT \l__osglistings_tmp_tl
               { \prop_get:NnNTF \g__osglistings_lang_url_prop {#1} \l__osglistings_tmp_tl { } { } }
-            \tl_if_empty:NF \l__osglistings_tmp_tl
+            \prop_get:NnNF \g__osglistings_lang_fallback_prop {#1} \l__osglistings_fallback_tl
+              { \tl_set_eq:NN \l__osglistings_fallback_tl \l__osglistings_linkfallback_tl }
+            \prop_get:NnNF \g__osglistings_lang_maxlength_prop {#1} \l__osglistings_maxlength_tl
+              { \tl_set_eq:NN \l__osglistings_maxlength_tl \l__osglistings_linkmaxlength_tl }
+            \bool_lazy_and:nnT
+              { \sys_if_engine_luatex_p: }
               {
-                \sys_if_engine_luatex:T
-                  {
-                    \osglistingsluabuildlink { \l__osglistings_tmp_tl } { \l__osglistings_input_path_tl }
-                    \tl_set:Nx \l__osglistings_link_tl { \gosglistingsbuiltlink }
-                  }
+                ! \tl_if_empty_p:N \l__osglistings_tmp_tl
+                || ! \tl_if_empty_p:N \l__osglistings_fallback_tl
+              }
+              {
+                \osglistingsluabuildlink { \l__osglistings_tmp_tl }
+                  { \l__osglistings_input_path_tl } { \l__osglistings_fallback_tl }
+                  { \l__osglistings_maxlength_tl }
+                \tl_set:Nx \l__osglistings_link_tl { \gosglistingsbuiltlink }
               }
           }
       }
@@ -1473,6 +1627,46 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
   }
 
 \NewDocumentCommand \OsgListingsSetup { m } { \keys_set:nn { osglistings } {#1} }
+
+% \subsection{\ldeen{Repositorys}{Repositories}}
+\tl_new:N \l__osglistings_repo_url_tl
+\tl_new:N \l__osglistings_repo_ref_tl
+\tl_new:N \l__osglistings_repo_local_tl
+\tl_new:N \l__osglistings_repo_host_tl
+\tl_new:N \l__osglistings_repo_view_tl
+\tl_new:N \l__osglistings_repo_raw_tl
+\keys_define:nn { osglistings/repository }
+  {
+    url      .tl_set:N = \l__osglistings_repo_url_tl,
+    ref      .tl_set:N = \l__osglistings_repo_ref_tl,
+    local    .tl_set:N = \l__osglistings_repo_local_tl,
+    host     .choices:nn = { auto, github, gitlab, custom }
+      { \tl_set:Nx \l__osglistings_repo_host_tl { \l_keys_choice_tl } },
+    view-url .tl_set:N = \l__osglistings_repo_view_tl,
+    raw-url  .tl_set:N = \l__osglistings_repo_raw_tl,
+  }
+\msg_new:nnn { osglistings } { luatex-required-repository }
+  { Repositories~(\token_to_str:N \DeclareOsgListingsRepository)~require~LuaLaTeX. }
+\NewDocumentCommand \DeclareOsgListingsRepository { m m }
+  {
+    \group_begin:
+      \keys_set:nn { osglistings/repository }
+        { url = {}, ref = main, local = {}, host = auto, view-url = {}, raw-url = {}, #2 }
+      \sys_if_engine_luatex:TF
+        {
+          \osglistingsluadeclarerepository {#1}
+            { \l__osglistings_repo_url_tl } { \l__osglistings_repo_ref_tl }
+            { \l__osglistings_repo_local_tl } { \l__osglistings_repo_host_tl }
+            { \l__osglistings_repo_view_tl } { \l__osglistings_repo_raw_tl }
+        }
+        { \msg_error:nn { osglistings } { luatex-required-repository } }
+    \group_end:
+  }
+\NewExpandableDocumentCommand \OsgListingsRepositoryPath { m }
+  {
+    \sys_if_engine_luatex:T
+      { \lua_now:e { tex.sprint(-2, osglistings.repository_local("\lua_escape:e {#1}")) } }
+  }
 
 \ExplSyntaxOff
 \makeatother

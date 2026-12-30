@@ -1,0 +1,76 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage{osglistings}
+% A local checkout of the declared repositories, written by the test itself
+% so that no network access is needed: every file below exists locally.
+\directlua{
+  lfs.mkdir("checkout")
+  lfs.mkdir("checkout/010")
+  local f = io.open("checkout/010/hello.rs", "w")
+  f:write('fn main() {\string\n    println!("hi");\string\n}\string\n')
+  f:close()
+  f = io.open("checkout/010/run.sh", "w")
+  f:write("echo hi\string\n")
+  f:close()
+}
+\DeclareOsgListingsRepository{aup}{
+  url   = https://gitlab.example.org/osg/aup-code.git,
+  ref   = v1.0,
+  local = checkout/,
+}
+\DeclareOsgListingsRepository{mirror}{
+  url   = https://github.com/osg/aup-code,
+  local = checkout,
+}
+\DeclareOsgListingsRepository{forge}{
+  url      = https://forge.example.org/osg/aup-code,
+  host     = custom,
+  view-url = {URL}/src/{REF}/{PATH},
+  raw-url  = {URL}/raw/{REF}/{PATH},
+  local    = checkout,
+}
+\begin{document}
+\START
+\TYPE{local-path=\OsgListingsRepositoryPath{aup}}
+
+% Short file: the language's playground link with the code embedded.
+\OMIT
+\osglistinginput[style=editor]{rust}{repo:aup/010/hello.rs}
+\TIMO
+\TYPE{gitlab-short=\gosglistingsbuiltlink}
+\TYPE{gitlab-view=\gosglistingsresolvedviewurl}
+\TYPE{gitlab-raw=\gosglistingsresolvedrawurl}
+
+% Too long for the limit: the fallback, by default the repository view.
+\OMIT
+\osglistinginput[style=editor, link-max-length=40]{rust}{repo:aup/010/hello.rs}
+\TIMO
+\TYPE{gitlab-long=\gosglistingsbuiltlink}
+
+% No editor for the language: the fallback as well; GitHub URL scheme.
+\OMIT
+\osglistinginput[style=editor]{bash}{repo:mirror/010/run.sh}
+\TIMO
+\TYPE{github-noeditor=\gosglistingsbuiltlink}
+\TYPE{github-raw=\gosglistingsresolvedrawurl}
+
+% Custom host templates and an explicit raw fallback.
+\OMIT
+\osglistinginput[style=editor, link-fallback=raw]{bash}{repo:forge/010/run.sh}
+\TIMO
+\TYPE{custom-raw=\gosglistingsbuiltlink}
+
+% No fallback at all.
+\OMIT
+\osglistinginput[style=editor, link-fallback=none]{bash}{repo:forge/010/run.sh}
+\TIMO
+\TYPE{none=[\gosglistingsbuiltlink]}
+
+% A language-specific limit wins over the (unlimited) global one.
+\DeclareOsgListingsLanguage{rust}{editor-url-max-length=40, editor-url-fallback=raw}
+\OMIT
+\osglistinginput[style=editor]{rust}{repo:aup/010/hello.rs}
+\TIMO
+\TYPE{language-limit=\gosglistingsbuiltlink}
+\END
+\end{document}
