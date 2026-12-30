@@ -1,0 +1,24 @@
+\input regression-test
+\documentclass[standalone,doctype=script]{osglecture}
+\begin{document}
+\START
+\makeatletter
+\ExplSyntaxOn
+% Values imported from the previous unit.
+\prop_gput:Nnn \g__osglecture_continuation_values_prop {page}{16}
+\prop_gput:Nnn \g__osglecture_continuation_values_prop {chapter}{2}
+\prop_gput:Nnn \g__osglecture_continuation_values_prop {section}{9}
+% Before \lecture: every value.
+\__osglecture_continuation_apply:
+\TYPE{before:~page=\int_use:N\c@page,~chapter=\int_use:N\c@chapter,~section=\int_use:N\c@section}
+% \lecture's \chapter moved on to a new page and reset section.
+\int_gset:Nn \c@page {17}
+\int_gset:Nn \c@chapter {3}
+\int_gzero:N \c@section
+% After \lecture: neither chapter nor page are written back.
+\__osglecture_continuation_apply_dependent:
+\TYPE{after:~page=\int_use:N\c@page,~chapter=\int_use:N\c@chapter,~section=\int_use:N\c@section}
+\ExplSyntaxOff
+\makeatother
+\END
+\end{document}

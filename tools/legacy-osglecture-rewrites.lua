@@ -13,9 +13,12 @@
 --                      listings, terminals, references, bibliography, class
 --   --chapter=N        force the unit number: adds
 --                      \OsgLectureDeploymentChapter{N} before \lecture.
---                      Normally not needed: in a series the number is
---                      continued from the previous unit; only the first
---                      unit of a series that does not start at 1 needs it.
+--                      Normally not needed: in a series the number follows
+--                      from the unit's position; a series that does not
+--                      start at 1 sets
+--                      \LectureProjectSetup{unit-numbering={start=N}} once
+--                      in projectconfig.tex (legacy: first_chapter_number).
+--                      Use --chapter only for a single exception.
 --   --no-report        suppress the list of manual candidates
 --   --quiet            print nothing but errors
 --

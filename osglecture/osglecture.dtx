@@ -184,6 +184,26 @@
       \ldeen{wählt das Theme.}{selects the theme.}
       \keyval{numbering}{Name}
       \ldeen{wählt das Nummerierungsschema.}{selects the numbering scheme.}
+      \keyval{unit-numbering/start}{Zahl}
+      \ldeen{Nummer der ersten Content-Unit einer Serie, etwa \code{0} für
+      ein vorangestelltes Kapitel mit Organisatorischem. Jede Content-Unit
+      erhält dann in allen Targets die Kapitelnummer \meta{Zahl} plus ihre
+      logische Ordnungszahl minus eins; die Nummer gilt damit auch für
+      Folien, Kolumnentitel und den Dateinamen beim Deployment. Exkurse,
+      Anhänge und Integrationsunits behalten ihre bisherige Nummerierung,
+      \cs{OsgLectureDeploymentChapter} hat für eine einzelne Unit Vorrang.
+      Ohne diesen Schlüssel ergibt sich die Nummer wie bisher aus dem
+      Kapitelschritt von \cs{lecture} und gegebenenfalls der
+      Zählerfortsetzung.}{number of a series' first content unit, such as
+      \code{0} for a leading chapter on organisational matters. Every
+      content unit then gets, in all targets, the chapter number
+      \meta{number} plus its logical ordinal minus one; the number therefore
+      also applies to slides, running heads, and the deployment file name.
+      Excursuses, appendices, and integration units keep their previous
+      numbering; \cs{OsgLectureDeploymentChapter} takes precedence for a
+      single unit. Without this key the number results, as before, from the
+      chapter step of \cs{lecture} and, where configured, counter
+      continuation.}
       \keyval{references}{Einstellung}
       \ldeen{setzt die Referenz-Policy.}{sets the reference policy.}
       \keyval{languages}{Einstellungen}
@@ -1769,6 +1789,25 @@ default gutter looks too tight with very unequal column shares.}
     series-target .tl_gset:N = \g__osglecture_bibliography_series_target_tl,
   }
 
+% \ldeen{Startnummer der Content-Units (\code{unit-numbering/start}); leer
+% heißt: keine Vorgabe, die Kapitelnummer entsteht wie ohne den
+% Schlüssel.}{Start number of the content units
+% (\code{unit-numbering/start}); empty means no setting, and the chapter
+% number arises as without the key.}
+\tl_new:N \g__osglecture_unit_numbering_start_tl
+\msg_new:nnn {osglecture-project}{invalid-unit-numbering-start}
+  { unit-numbering/start~expects~an~integer,~got~'#1'. }
+\keys_define:nn { osglecture/project/unit-numbering }
+  {
+    start .code:n =
+      {
+        \regex_match:nnTF { \A\s*-?\d+\s*\Z } {#1}
+          { \tl_gset:Ne \g__osglecture_unit_numbering_start_tl { \int_eval:n {#1} } }
+          { \msg_error:nnn {osglecture-project}{invalid-unit-numbering-start}{#1} }
+      },
+    start .value_required:n = true,
+  }
+
 \keys_define:nn { osglecture/project }
   {
     class-options .tl_gset:N = \g__osglecture_project_class_options_tl,
@@ -1786,6 +1825,8 @@ default gutter looks too tight with very unequal column shares.}
       { \__osglecture_policy_set:nn {identity-profile}{#1} },
     theme .code:n = { \__osglecture_policy_set:nn {theme}{#1} },
     numbering .code:n = { \__osglecture_policy_set:nn {numbering}{#1} },
+    unit-numbering .code:n =
+      { \keys_set:nn { osglecture/project/unit-numbering } {#1} },
     references .code:n = { \__osglecture_policy_set:nn {references}{#1} },
 % \ldeen*{@1 verbirgt, dass die Mehrsprachumsetzung technisch von @2
 % geleistet wird -- Projektdateien nennen nur die Unterschlüssel von
@@ -3400,6 +3441,14 @@ default gutter looks too tight with very unequal column shares.}
 % \code{section}, and they are to keep their continued value. Writing
 % \code{chapter} back as well would give the unit its predecessor's
 % number.}
+% \ldeen{Auch \code{page} wird nach \cs{lecture} nicht erneut gesetzt: Kein
+% Kapitelschritt setzt ihn zurück, aber \cs{chapter} kann bereits Seiten
+% ausgegeben haben (bei \code{openright} eine leere Seite). Ein erneutes
+% Setzen gäbe der Kapitelseite die Nummer der leeren Seite davor.}{Nor is
+% \code{page} set again after \cs{lecture}: no chapter step resets it, but
+% \cs{chapter} may already have shipped pages (a blank one with
+% \code{openright}). Setting it again would give the chapter page the
+% number of the blank page before it.}
 \cs_new_protected:Npn \__osglecture_continuation_apply:
   {
     \prop_map_inline:Nn \g__osglecture_continuation_values_prop
@@ -3408,7 +3457,12 @@ default gutter looks too tight with very unequal column shares.}
 \cs_new_protected:Npn \__osglecture_continuation_apply_dependent:
   {
     \prop_map_inline:Nn \g__osglecture_continuation_values_prop
-      { \str_if_eq:nnF {##1} { chapter } { \int_gset:cn { c@##1 } {##2} } }
+      {
+        \bool_lazy_or:nnF
+          { \str_if_eq_p:nn {##1} { chapter } }
+          { \str_if_eq_p:nn {##1} { page } }
+          { \int_gset:cn { c@##1 } {##2} }
+      }
   }
 
 \cs_new_protected:Npn \__osglecture_continuation_input:
@@ -3781,6 +3835,7 @@ default gutter looks too tight with very unequal column shares.}
 \tl_new:N \g__osglecture_unit_title_tl
 \tl_new:N \g__osglecture_unit_short_title_tl
 \tl_new:N \g__osglecture_deployment_chapter_tl
+\tl_new:N \l__osglecture_unit_ordinal_tl
 \bool_new:N \g__osglecture_unit_declared_bool
 \bool_new:N \g__osglecture_unit_valid_bool
 \iow_new:N \g__osglecture_result_iow
@@ -3922,6 +3977,56 @@ default gutter looks too tight with very unequal column shares.}
   {
     \__osglecture_unit_declare:nnn {#1}{#2}{#3}
     \UseHook{osglecture/lecture/before}
+    % \ldeen{Eine von Hand gesetzte, ganzzahlige Nummer
+    % (\cs{OsgLectureDeploymentChapter}) bestimmt auch den Zähler: Er wird
+    % \emph{vor} dem Kapitelschritt des Adapters auf die Nummer minus eins
+    % gesetzt, so dass Überschrift, \cs{thechapter}, Export und die
+    % Fortsetzung in der nächsten Einheit dieselbe Nummer sehen. Das
+    % geschieht nach dem Hook \code{osglecture/lecture/before}, in dem die
+    % Fortsetzung den Endwert der Vorgängereinheit einträgt; die Nummer von
+    % Hand hat also Vorrang.}{A number set by hand, if it is an integer
+    % (\cs{OsgLectureDeploymentChapter}), also determines the counter: it
+    % is set to that number minus one \emph{before} the adapter's chapter
+    % step, so that the heading, \cs{thechapter}, the export, and
+    % continuation in the next unit all see the same number. This happens
+    % after the hook \code{osglecture/lecture/before}, where continuation
+    % enters the previous unit's final value; the number set by hand
+    % therefore takes precedence.}
+    % \ldeen{Davor bestimmt \code{unit-numbering/start} die Nummer einer
+    % Content-Unit aus ihrer logischen Ordnungszahl. Exkurse (\code{2e1}),
+    % Anhänge (\code{3ap1}) und Dokumente ohne Serie (leere Ordnungszahl)
+    % haben keine rein ganzzahlige Ordnungszahl und bleiben
+    % unberührt.}{Before that, \code{unit-numbering/start} determines the
+    % number of a content unit from its logical ordinal. Excursuses
+    % (\code{2e1}), appendices (\code{3ap1}), and documents without a series
+    % (empty ordinal) have no purely integral ordinal and are left
+    % alone.}
+    \tl_if_empty:NF \g__osglecture_unit_numbering_start_tl
+      {
+        \cs_if_exist:NT \c@chapter
+          {
+            \tl_set:Ne \l__osglecture_unit_ordinal_tl { \OsgLectureSeriesOrdinal }
+            \regex_match:nVT { \A\d+\Z } \l__osglecture_unit_ordinal_tl
+              {
+                \int_gset:Nn \c@chapter
+                  {
+                    \g__osglecture_unit_numbering_start_tl
+                    + \l__osglecture_unit_ordinal_tl - 2
+                  }
+              }
+          }
+      }
+    \tl_if_empty:NF \g__osglecture_deployment_chapter_tl
+      {
+        \cs_if_exist:NT \c@chapter
+          {
+            \regex_match:nVT { \A-?\d+\Z } \g__osglecture_deployment_chapter_tl
+              {
+                \int_gset:Nn \c@chapter
+                  { \g__osglecture_deployment_chapter_tl - 1 }
+              }
+          }
+      }
     \osglecture_adapter_lecture:nnn {#1}{#2}{#3}
     \UseHook{osglecture/lecture/after}
     % \ldeen*{Fängt die von der Basisklasse beim @1-Aufruf tatsächlich
@@ -3935,27 +4040,10 @@ default gutter looks too tight with very unequal column shares.}
     % value to be overridden manually when the base class has no
     % \cs{thechapter} counter, or a different value is
     % authoritative.}{\cs{lecture}}
-    % \ldeen{Eine von Hand gesetzte, ganzzahlige Nummer wird in den
-    % Zähler zurückgeschrieben, damit die Fortsetzung in der nächsten
-    % Einheit von ihr aus weiterzählt und nicht von dem Wert, den der
-    % Zähler zufällig hatte.}{A number set by hand, if it is an integer, is
-    % written back to the counter, so that continuation in the next unit
-    % counts on from it rather than from whatever value the counter
-    % happened to have.}
-    \tl_if_empty:NTF \g__osglecture_deployment_chapter_tl
+    \tl_if_empty:NT \g__osglecture_deployment_chapter_tl
       {
         \cs_if_exist:NT \thechapter
           { \tl_gset:Ne \g__osglecture_deployment_chapter_tl {\thechapter} }
-      }
-      {
-        \cs_if_exist:NT \c@chapter
-          {
-            \regex_match:nVT { \A-?\d+\Z } \g__osglecture_deployment_chapter_tl
-              {
-                \int_gset:Nn \c@chapter
-                  { \g__osglecture_deployment_chapter_tl }
-              }
-          }
       }
   }
 

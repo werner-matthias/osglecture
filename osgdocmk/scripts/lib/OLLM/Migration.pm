@@ -510,6 +510,9 @@ sub convert_source {
     if $perl =~ /\$(?:first_chapter_number|lectconfig|lectureprefix)\b|\@first_chapter_number\b/;
   push @warnings, 'not represented in TOML: ' . join(', ', @unsupported)
     if @unsupported;
+  push @warnings, 'first_chapter_number: number the first content unit with '
+    . '\\LectureProjectSetup{unit-numbering={start=N}} in projectconfig.tex'
+    if $perl =~ /\$first_chapter_number\b|\@first_chapter_number\b/;
   push @warnings, 'the Perl file contains executable or unrecognized statements; review the generated manifest'
     if $perl =~ /^\s*(?!#|$|(?:my\s+)?[$@%]\w+\s*=)[^\s]/m;
   return ($source, @warnings);

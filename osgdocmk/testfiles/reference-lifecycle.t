@@ -191,6 +191,7 @@ open my $consumer_source, '>:raw',
   File::Spec->catfile($consumer, 'main.tex') or die $!;
 print {$consumer_source} <<'TEX';
 \documentclass[doctype=script]{osglecture}
+\AddToHook{shipout/before}{\typeout{CONTINUATION-SHIPOUT=\arabic{page}}}
 \begin{document}
 \lecture{Consumer}{consumer}
 \typeout{CONTINUATION-PAGE=\arabic{page}}
@@ -223,8 +224,16 @@ my $consumer_log_text = do { local $/; <$consumer_log> };
 close $consumer_log;
 unlike $consumer_log_text, qr/Reference .* undefined/,
   'the external label is resolved through the promoted aux projection';
-like $consumer_log_text, qr/CONTINUATION-PAGE=2/,
+my @consumer_shipouts = $consumer_log_text =~ /CONTINUATION-SHIPOUT=(\d+)/g;
+is $consumer_shipouts[0], 2,
   'the consumer starts with the physical page after its predecessor';
+# The book class opens the chapter on a recto page: page 2 stays blank and
+# the chapter starts on page 3. Continuation must not set page 2 again
+# after \chapter, or the chapter page would repeat the blank page's number.
+like $consumer_log_text, qr/CONTINUATION-PAGE=3/,
+  'the chapter page keeps its own number after an openright blank page';
+is scalar(grep { $_ == 2 } @consumer_shipouts), 1,
+  'no page number is shipped twice';
 like $consumer_log_text, qr/CONTINUATION-BEFORE=1/,
   'the consumer imports the previous unit section counter';
 like $consumer_log_text, qr/CONTINUATION-AFTER=2/,

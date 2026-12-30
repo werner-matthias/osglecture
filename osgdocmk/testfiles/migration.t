@@ -35,6 +35,7 @@ $shell_escape = 1;
 $shared_source_dir = '../Include';
 $deploy_path{'handout'} = ['../Deployment/', '../Archive/'];
 $deploy_file{'handout'} = '${prefix}-${num}-${lang}';
+@first_chapter_number = (0,-1);
 PL
 close $old;
 
@@ -71,6 +72,8 @@ like $converted_source, qr/Language selection comes from osgdocmkconfig\.toml/,
 my $converted_warnings = join "\n", @{ $result->{warnings} };
 like $converted_warnings, qr/require manual conversion/,
   'convertproject warns about unsupported legacy class settings';
+like $converted_warnings, qr/first_chapter_number: .*unit-numbering=\{start=N\}/,
+  'convertproject points first_chapter_number to unit-numbering';
 like $converted_warnings, qr/commented out in the converted configuration: \\tucurl/,
   'convertproject reports the commented-out legacy metadata commands';
 like $converted_warnings, qr/'\\ldeenr' in .* was rewritten to '\\ldeen'/,

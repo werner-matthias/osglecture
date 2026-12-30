@@ -69,6 +69,35 @@ script instances}:
 osgdocmk build script --language=de --scope=series --resolve
 \end{verbatim}
 
+\ldeen{Die Kapitelnummer selbst braucht keine Fortsetzung. Sie ergibt sich aus
+der logischen Ordnungszahl der Unit, die auch Exkurse, Anhänge und
+Integrationseinheiten richtig behandelt. Beginnt die Zählung nicht bei eins
+-- etwa wenn ein Kapitel mit Organisatorischem die Nummer~0 tragen soll --,
+legt das ein Schlüssel in \File{Include/projectconfig.tex} fest}{The chapter
+number itself needs no continuation. It follows from the unit's logical
+ordinal, which also handles excursuses, appendices, and integration units
+correctly. If numbering does not start at one -- for example when a chapter
+on organisational matters is to be number~0 --, a key in
+\File{Include/projectconfig.tex} sets this}:
+
+\begin{verbatim}
+\LectureProjectSetup{unit-numbering={start=0}}
+\end{verbatim}
+
+\ldeen{Die Nummer gilt in allen Targets: Folie, Skript und Buch nennen dieselbe
+Kapitelnummer, ebenso Kolumnentitel und Dateinamen beim Deployment. Da die
+Ordnungszahl je Dokumenttyp bestimmt wird, verschiebt eine Unit, die nur für
+einen Teil der Targets gilt (Scope), die Nummern der folgenden Units in diesen
+Targets; solche Units stehen deshalb am besten am Ende der Serie. Für eine
+einzelne Unit hat \cs{OsgLectureDeploymentChapter}\marg{Nummer} vor
+\cs{lecture} Vorrang.}{The number applies in all targets: slides, lecture
+notes, and book give the same chapter number, as do running heads and file
+names on deployment. Since the ordinal is determined per document type, a unit
+that applies to only some targets (scope) shifts the numbers of the following
+units in those targets; such units are therefore best placed at the end of
+the series. For a single unit, \cs{OsgLectureDeploymentChapter}\marg{number}
+before \cs{lecture} takes precedence.}
+
 \subsection{Integration}
 \ldeen{Die Dokumente der Lehreinheiten einer Serie können einzeln verwendet werden.
 Dies ist in der Regel bei Präsentationen sinnvoll.

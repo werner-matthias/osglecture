@@ -1,0 +1,20 @@
+\input regression-test
+\def\OSGLectureProjectManifestFile{project-config-manifest.toml}
+\def\OSGLectureJobFile{project-config.osgbuild.tex}
+\documentclass{osglecture}
+\OsgLectureSeriesUnit{physical={020-processes},unit={processes}}
+% Excursuses and appendices have no integral ordinal; unit-numbering
+% leaves their chapter step alone.
+\LectureProjectSetup{unit-numbering={start=0}}
+\ExplSyntaxOn
+\cs_gset:Npn \OsgLectureSeriesOrdinal {2e1}
+\ExplSyntaxOff
+\begin{document}
+\START
+\lecture{Processes}{processes}
+\makeatletter
+\TYPE{chapter=\thechapter}
+\TYPE{heading=\@currentlabel}
+\makeatother
+\END
+\end{document}

@@ -1,0 +1,28 @@
+\input regression-test
+\DocumentMetadata{}
+\documentclass[standalone,doctype=slides,profile=ltx-talk]{osglecture}
+\newcounter{example}
+\begin{document}
+\START
+% beamer source resets counters per overlay; ltx-talk does that anyway.
+\resetcounteronoverlays{example}
+\resetcountersonoverlays{example}
+% Three slides, each repeating \refstepcounter: the anchor example.1 is
+% created on slide 1 only, so the PDF backend reports no duplicate.
+\begin{frame}
+  \refstepcounter{example}\label{ex:one}
+  \TYPE{frame 1, slide \arabic{slide}: example=\theexample}
+  \only<2->{second}\only<3>{third}
+\end{frame}
+% A repeated anchor in a different frame is a real duplicate and is still
+% left to the backend.
+\begin{frame}
+  \setcounter{example}{0}%
+  \refstepcounter{example}
+  \TYPE{frame 2, slide \arabic{slide}: example=\theexample}
+\end{frame}
+\begin{frame}
+  Reference to example~\ref{ex:one}.\TYPE{frame 3}
+\end{frame}
+\END
+\end{document}

@@ -162,6 +162,13 @@
 %   \cs{Note} calls compiles here too without a special case.}
 %   {\cs{Note}}
     \NewDocumentCommand \Note { m } { }
+    % \ldeen{Eine Langform kennt keine Folien; \cs{resetcounteronoverlays}
+    % und \cs{resetcountersonoverlays} aus \cls*{beamer}-Quelltext sind
+    % daher leer.}{A long form has no slides; \cs{resetcounteronoverlays}
+    % and \cs{resetcountersonoverlays} from \cls*{beamer} source are
+    % therefore empty.}
+    \ProvideDocumentCommand \resetcounteronoverlays { m } { }
+    \ProvideDocumentCommand \resetcountersonoverlays { m } { }
   }
 \ExplSyntaxOff
 %</book>
@@ -251,6 +258,88 @@
         \msg_warning:nn { osglecture } { ltx-talk-fragile }
       }
   }
+% \ldeen{@1 setzt einen Frame für jede Folie neu und stellt dabei alle
+%   Zähler auf ihren Stand am Frame-Anfang zurück. Ein \cs{refstepcounter}
+%   im Frame legt daher auf jeder Folie denselben PDF-Anker an (etwa
+%   \code{algex.3}); das PDF-Backend behält den ersten und warnt bei jedem
+%   weiteren. Der erste ist zugleich der richtige: Labels schreibt @1 nur
+%   auf Folie~1, Verweise sollen dorthin führen. Der Adapter legt deshalb
+%   einen Anker, der auf einer späteren Folie desselben Frames erneut
+%   entsteht, nicht noch einmal an. Doppelte Anker in verschiedenen
+%   Frames bleiben unberührt und werden weiter gemeldet. Die
+%   Folien-Destinationen, die @1 selbst für \code{equation},
+%   \code{figure} und \code{table} bildet (\code{.slide.}\meta{n}), sind
+%   je Folie verschieden und daher nicht betroffen.}{@1 typesets a frame
+%   anew for every slide and resets all counters to their state at the
+%   start of the frame. A \cs{refstepcounter} in the frame therefore
+%   creates the same PDF anchor on every slide (such as \code{algex.3});
+%   the PDF backend keeps the first and warns about every further one.
+%   The first is also the right one: @1 writes labels on slide~1 only, and
+%   references are to lead there. The adapter therefore does not create an
+%   anchor again that reappears on a later slide of the same frame.
+%   Duplicate anchors in different frames are left alone and still
+%   reported. The per-slide destinations that @1 itself forms for
+%   \code{equation}, \code{figure}, and \code{table}
+%   (\code{.slide.}\meta{n}) differ per slide and are not affected.}
+%   {\cls*{ltx-talk}}
+\prop_new:N \g__osglecture_adapter_lttalk_anchor_prop
+\tl_new:N \l__osglecture_adapter_lttalk_anchor_tl
+% \ldeen{Der Anker wird nicht ausgelassen, sondern auf der späteren Folie
+%   unter einem eigenen Namen angelegt, auf den nichts verweist. So bleiben
+%   alle Nebenwirkungen der hyperref-Befehle erhalten, etwa der Hook
+%   \code{hyp/anchor}, über den das Tagging Ziele der Struktur
+%   zuordnet. Angesetzt wird an den treiberunabhängigen Befehlen
+%   \cs{hyper@anchor} und \cs{hyper@anchorstart}, weil hyperref mit und ohne
+%   \cs{DocumentMetadata} verschiedene Treiber lädt.}{The anchor is not
+%   omitted but created on the later slide under a name of its own that
+%   nothing refers to. All side effects of the hyperref commands are thus
+%   kept, such as the hook \code{hyp/anchor} through which tagging assigns
+%   destinations to the structure. The patch applies to the
+%   driver-independent commands \cs{hyper@anchor} and \cs{hyper@anchorstart},
+%   because hyperref loads different drivers with and without
+%   \cs{DocumentMetadata}.}
+\cs_new_protected:Npn \__osglecture_adapter_lttalk_anchor_name:n #1
+  {
+    \protected@edef \l__osglecture_adapter_lttalk_anchor_tl {#1}
+    \bool_lazy_and:nnTF
+      { \int_compare_p:nNn { \c@slide } > { 1 } }
+      {
+        \str_if_eq_p:ee
+          {
+            \prop_item:NV \g__osglecture_adapter_lttalk_anchor_prop
+              \l__osglecture_adapter_lttalk_anchor_tl
+          }
+          { \int_use:N \c@frame }
+      }
+      {
+        \tl_put_right:Ne \l__osglecture_adapter_lttalk_anchor_tl
+          { .osglecture-slide. \int_use:N \c@slide }
+      }
+      {
+        \prop_gput:NVe \g__osglecture_adapter_lttalk_anchor_prop
+          \l__osglecture_adapter_lttalk_anchor_tl
+          { \int_use:N \c@frame }
+      }
+  }
+\cs_new_protected:Npn \__osglecture_adapter_lttalk_anchor_patch:
+  {
+    \cs_gset_eq:NN \__osglecture_adapter_lttalk_hyper_anchor:n
+      \hyper@anchor
+    \cs_gset_eq:NN \__osglecture_adapter_lttalk_hyper_anchorstart:n
+      \hyper@anchorstart
+    \cs_gset_protected:Npn \hyper@anchor ##1
+      {
+        \__osglecture_adapter_lttalk_anchor_name:n {##1}
+        \exp_args:NV \__osglecture_adapter_lttalk_hyper_anchor:n
+          \l__osglecture_adapter_lttalk_anchor_tl
+      }
+    \cs_gset_protected:Npn \hyper@anchorstart ##1
+      {
+        \__osglecture_adapter_lttalk_anchor_name:n {##1}
+        \exp_args:NV \__osglecture_adapter_lttalk_hyper_anchorstart:n
+          \l__osglecture_adapter_lttalk_anchor_tl
+      }
+  }
 \cs_new_protected:Npn \osglecture_adapter_install:
   {
     \OsgLectureStandaloneTF
@@ -273,6 +362,28 @@
           } ,
         fragile .code:n = { \__osglecture_adapter_lttalk_fragile: } ,
       }
+    \cs_if_exist:NT \c@slide
+      {
+        \cs_if_exist:NT \c@frame
+          {
+            \AddToHook { begindocument / end }
+              {
+                \cs_if_exist:NT \hyper@anchorstart
+                  { \__osglecture_adapter_lttalk_anchor_patch: }
+              }
+          }
+      }
+    % \ldeen{\cls*{beamer} braucht \cs{resetcounteronoverlays}, damit ein
+    % Zähler auf jeder Folie eines Frames denselben Wert hat. @1 setzt alle
+    % Zähler ohnehin je Folie zurück; die beiden Befehle sind deshalb leer
+    % und nur vorhanden, damit gemeinsamer Quelltext ohne Sonderfall
+    % kompiliert.}{\cls*{beamer} needs \cs{resetcounteronoverlays} so that
+    % a counter has the same value on every slide of a frame. @1 resets all
+    % counters per slide anyway; both commands are therefore empty and only
+    % present so that shared source compiles without a special case.}
+    % {\cls*{ltx-talk}}
+    \ProvideDocumentCommand \resetcounteronoverlays { m } { }
+    \ProvideDocumentCommand \resetcountersonoverlays { m } { }
   }
 \ExplSyntaxOff
 %</ltx-talk>
@@ -372,6 +483,13 @@
 %   \cs{Note} calls compiles here too without a special case.}
 %   {\cs{Note}}
     \NewDocumentCommand \Note { m } { }
+    % \ldeen{Eine Langform kennt keine Folien; \cs{resetcounteronoverlays}
+    % und \cs{resetcountersonoverlays} aus \cls*{beamer}-Quelltext sind
+    % daher leer.}{A long form has no slides; \cs{resetcounteronoverlays}
+    % and \cs{resetcountersonoverlays} from \cls*{beamer} source are
+    % therefore empty.}
+    \ProvideDocumentCommand \resetcounteronoverlays { m } { }
+    \ProvideDocumentCommand \resetcountersonoverlays { m } { }
   }
 \ExplSyntaxOff
 %</scrbook>

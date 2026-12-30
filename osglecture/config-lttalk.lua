@@ -2,6 +2,7 @@
 includetests = {
   "adapter-ltx-talk-lecture",
   "adapter-ltx-talk-frame-options",
+  "adapter-ltx-talk-frame-anchors",
   "core-ltx-talk",
   "core-ltx-talk-handout",
 }

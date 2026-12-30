@@ -1,0 +1,21 @@
+\input regression-test
+\def\OSGLectureProjectManifestFile{project-config-manifest.toml}
+\def\OSGLectureJobFile{project-config.osgbuild.tex}
+\documentclass{osglecture}
+\OsgLectureSeriesUnit{physical={020-processes},unit={processes}}
+% A number set by hand takes precedence over unit-numbering and is the
+% number of the heading itself, not only of the counter afterwards.
+\LectureProjectSetup{unit-numbering={start=0}}
+\ExplSyntaxOn
+\cs_gset:Npn \OsgLectureSeriesOrdinal {3}
+\ExplSyntaxOff
+\begin{document}
+\START
+\OsgLectureDeploymentChapter{7}
+\lecture{Processes}{processes}
+\makeatletter
+\TYPE{chapter=\thechapter}
+\TYPE{heading=\@currentlabel}
+\makeatother
+\END
+\end{document}

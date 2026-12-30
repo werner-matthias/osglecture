@@ -1,0 +1,21 @@
+\input regression-test
+\def\OSGLectureProjectManifestFile{project-config-manifest.toml}
+\def\OSGLectureJobFile{project-config.osgbuild.tex}
+\documentclass{osglecture}
+\OsgLectureSeriesUnit{physical={020-processes},unit={processes}}
+% The third content unit of a series whose first unit is chapter 0.
+\LectureProjectSetup{unit-numbering={start=0}}
+\ExplSyntaxOn
+\cs_gset:Npn \OsgLectureSeriesOrdinal {3}
+\ExplSyntaxOff
+\begin{document}
+\START
+\lecture{Processes}{processes}
+\makeatletter
+% \@currentlabel is the number the heading was typeset with; it has to
+% agree with the counter that is exported and continued.
+\TYPE{chapter=\thechapter}
+\TYPE{heading=\@currentlabel}
+\makeatother
+\END
+\end{document}
