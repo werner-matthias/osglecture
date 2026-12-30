@@ -43,11 +43,26 @@ end
 
 local function quote(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
 local function mkdir(path) lfs.mkdir(path) end
-local function status_code(ok, why, code)
-  if type(ok) == "number" then return ok end
+-- The exit status of os.execute.  Lua 5.3 returns ok, "exit"|"signal",
+-- code; LuaTeX may return the raw wait status of system() instead, which on
+-- Unix-like systems carries the exit code in its high byte (32512 for 127)
+-- and a terminating signal in its low byte (reported as 128 + signal, as
+-- the shell does).  On Windows the number is the exit code itself.
+function M.status_code(ostype, ok, why, code)
+  if type(ok) == "number" then
+    if ostype == "windows" then return ok end
+    if ok % 256 ~= 0 then return 128 + ok % 128 end
+    return ok // 256
+  end
+  if why == "signal" then return 128 + (tonumber(code) or 0) end
   if ok then return 0 end
   return tonumber(code) or 1
 end
+
+-- 126 and 127 mean "not executable" and "command not found": the
+-- environment, not the script, failed, so such a result is not kept --
+-- once the program is installed, the next run executes it.
+local function cacheable(status) return status ~= 126 and status ~= 127 end
 
 local function erase_tree(path)
   for name in lfs.dir(path) do
@@ -403,7 +418,8 @@ function M.run(o)
   local cached=o.cache_dir.."/"..key..".out"
   local meta=o.cache_dir.."/"..key..".status"
   local output,status
-  if o.cache=="true" and lfs.attributes(cached) and lfs.attributes(meta) then
+  if o.cache=="true" and lfs.attributes(cached) and lfs.attributes(meta)
+      and cacheable(tonumber(read(meta)) or 1) then
     output=read(cached,true); status=tonumber(read(meta)) or 1
   else
     local work=o.cwd
@@ -415,10 +431,14 @@ function M.run(o)
     write(runnable,script,true)
     local command=M.shell_command(os.type,o.shell,work,absolute(runnable),
       absolute(raw),o.show_input)
-    status=status_code(os.execute(command)); output=read(raw,true); os.remove(raw)
+    status=M.status_code(os.type,os.execute(command)); output=read(raw,true); os.remove(raw)
     os.remove(runnable)
     if o.sandbox then erase_tree(work) end
-    if o.cache~="false" then write(cached,output,true); write(meta,tostring(status)) end
+    if o.cache~="false" and cacheable(status) then
+      write(cached,output,true); write(meta,tostring(status))
+    elseif not cacheable(status) then
+      os.remove(cached); os.remove(meta)
+    end
   end
   local records
   if o.show_input then records=transcript_records(output,script,shown,o.prompt)

@@ -101,6 +101,10 @@ load babel
 Das Paket stellt zwei Umgebungen zur Verfügung und benötigt Lua\LaTeX.}{Load the package in the usual way with \cs{usepackage}\Marg{ansiterm}. There are no package options.
 The package provides two environments and needs Lua\LaTeX.}
 
+\begin{commands}
+  \command{AnsiTermSetup}[\marg{\ldeen{Optionen}{options}}]\ldeen{Setzt Vorgaben für alle folgenden Umgebungen, etwa für ein ganzes Projekt in der Präambel: \code{\textbackslash AnsiTermSetup\{cwd=code, sandbox=false\}}. Im Dokument gilt die Einstellung bis zum Ende der Gruppe. Die Optionen einer Umgebung haben Vorrang.}{Sets defaults for all following environments, e.g.\ for a whole project in the preamble: \code{\textbackslash AnsiTermSetup\{cwd=code, sandbox=false\}}. In the document the setting lasts until the end of the group. The options of an environment take precedence.}
+\end{commands}
+
 \begin{environments}
   \environment{ansiterm}[\oarg{\ldeen{Optionen}{options}}]\ldeen{Gibt den Inhalt innerhalb eines Terminalfensters aus.}{Displays the content within a terminal window.}
   \environment{ansitermexec}[\oarg{\ldeen{Optionen}{options}}]\ldeen{Gibt den Inhalt zeilenweise an eine zur Ausführung Shell weiter und setzt gibt die Ein- und Ausgabe in einem Terminalfenster aus. Benötigt zur Übersetzung \option{-{}-shell-escape}.}{Passes the content line by line to a shell for execution and displays the input and output in a terminal window. Requires \option{-{}-shell-escape} for translation.} 
@@ -151,11 +155,11 @@ The package provides two environments and needs Lua\LaTeX.}
   \ldeen{Arbeitsverzeichnis für die Ausführung}{working directory for execution}
   \keychoice{cache}{true, false, refresh}\Default{\xo{}true}
   {\ldeen{Legt fest, ob Ergebnis bei erneuter Übersetzung wiederverwendet wird. 
-  \code{refresh} erneuert den Cache.}{Specifies whether the result is reused when the translation is performed again.
-  \code{refresh} renews the cache.}}
+  \code{refresh} erneuert den Cache. Die Exit-Status 126 und 127 (nicht ausführbar, Befehl nicht gefunden) werden nicht gespeichert: Sie liegen an der Umgebung, nicht am Skript.}{Specifies whether the result is reused when the translation is performed again.
+  \code{refresh} renews the cache. The exit statuses 126 and 127 (not executable, command not found) are not stored: they are due to the environment, not to the script.}}
 
   \keybool{sandbox}\Default{\xo{}true}
-  {\ldeen{Wenn der Schlüssel gesetzt (true) ist, wird der in einem neu angelegten Verzeichnis ausgeführt, das anschließend wieder gelöscht wird. Die Ergebnisse werden trotzdem ggf.\ im Cache behalten.}{If the key is true, the command is executed in a newly created directory, which is then deleted. The results are still cached, if applicable.}}
+  {\ldeen{Wenn der Schlüssel gesetzt (true) ist, wird der in einem neu angelegten Verzeichnis ausgeführt, das anschließend wieder gelöscht wird. Die Ergebnisse werden trotzdem ggf.\ im Cache behalten. \code{cwd} hat dann keine Wirkung; ein davon abweichendes \code{cwd} ergibt eine Warnung. Um in einem Verzeichnis mit vorhandenen Dateien zu arbeiten, etwa Quelltexten, setzen Sie \code{sandbox=false}.}{If the key is true, the command is executed in a newly created directory, which is then deleted. The results are still cached, if applicable. \code{cwd} then has no effect; a \code{cwd} other than the default gives a warning. To work in a directory with existing files, such as sources, set \code{sandbox=false}.}}
 
   \keybool{show-input\xo}\Default{true}
   {\ldeen{Bei \code{false} wird nur die Ausgabe gezeigt.}{If \code{false},  only the output is displayed.}}
@@ -267,6 +271,12 @@ The package provides two environments and needs Lua\LaTeX.}
     fail-on-error=true
   }
 
+% \ldeen{Projektweite Vorgaben; in der Präambel für das ganze Dokument, im
+% Dokument bis zum Ende der aktuellen Gruppe.}{Project-wide defaults; in the
+% preamble for the whole document, in the document up to the end of the
+% current group.}
+\NewDocumentCommand \AnsiTermSetup { m } { \keys_set:nn { ansiterm } {#1} }
+
 %\ldeen{Tagging darf nicht erfolgen, wenn das Dokument nicht mit @1
 %  geladen wurde}{Tagging must not happen when the document was not loaded with
 % @1}{\cs{DocumentMetadata}\Marg{tagging=on}}
@@ -366,6 +376,11 @@ The package provides two environments and needs Lua\LaTeX.}
   }
 \msg_new:nnn { ansiterm } { shell-escape-required }
   { ansitermexec~requires~compilation~with~--shell-escape. }
+\msg_new:nnn { ansiterm } { cwd-ignored-in-sandbox }
+  {
+    cwd=#1~has~no~effect~with~sandbox=true:~the~script~runs~in~an~empty~
+    temporary~directory.~Set~sandbox=false~to~run~it~in~#1.
+  }
 \msg_new:nnn { ansiterm } { execution-failed }
   { Shell~execution~failed~with~exit~status~#1. }
 
@@ -400,6 +415,11 @@ The package provides two environments and needs Lua\LaTeX.}
     \VerbatimEnvironment
     \group_begin:
     \keys_set:nn { ansiterm } {#1}
+    \bool_if:NT \l__ansiterm_sandbox_bool
+      {
+        \str_if_eq:VnF \l__ansiterm_cwd_tl { . }
+          { \msg_warning:nnV { ansiterm } { cwd-ignored-in-sandbox } \l__ansiterm_cwd_tl }
+      }
     \int_gincr:N \g__ansiterm_exec_int
     \tl_set:Nx \l__ansiterm_file_tl
       { \c_sys_jobname_str.ansiterm-\int_use:N\g__ansiterm_exec_int.sh }

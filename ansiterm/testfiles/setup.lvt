@@ -1,0 +1,43 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage{ansiterm}
+% Project-wide defaults from the preamble.
+\AnsiTermSetup{fail-on-error=false, cache=true}
+\begin{document}
+\START
+% Exit status as LuaTeX's os.execute may report it (raw wait status on
+% Unix-like systems), and as Lua 5.3 does.
+\directlua{
+  local function show(label, ...)
+    texio.write_nl(label .. "=" .. ansiterm.status_code(...))
+  end
+  show("raw-127", "unix", 32512)
+  show("raw-1", "unix", 256)
+  show("raw-0", "unix", 0)
+  show("raw-signal-9", "unix", 9)
+  show("windows-3", "windows", 3)
+  show("lua53-exit-2", "unix", nil, "exit", 2)
+  show("lua53-signal-15", "unix", nil, "signal", 15)
+  show("lua53-ok", "unix", true, "exit", 0)
+}
+% A missing command (127) is reported but not cached; fail-on-error=false
+% from the preamble keeps it from being an error.
+\begin{ansitermexec}[sandbox=false, show-input=false]
+ansiterm-test-no-such-command
+\end{ansitermexec}
+\TYPE{status=\ansitermstatus}
+\directlua{
+  local n = 0
+  for entry in lfs.dir(tex.jobname .. ".ansiterm-cache") do
+    if entry:sub(-7) == ".status" then n = n + 1 end
+  end
+  texio.write_nl("cached-results=" .. n)
+}
+% cwd has no effect in the sandbox: a warning says so.
+\AnsiTermSetup{cwd=elsewhere}
+\begin{ansitermexec}[show-input=false]
+true
+\end{ansitermexec}
+\TYPE{done}
+\END
+\end{document}

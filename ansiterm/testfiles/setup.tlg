@@ -1,0 +1,16 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+raw-127=127
+raw-1=1
+raw-0=0
+raw-signal-9=137
+windows-3=3
+lua53-exit-2=2
+lua53-signal-15=143
+lua53-ok=0
+(setup.ansiterm-1.sh.tex)
+status=127
+cached-results=0
+Package ansiterm Warning: cwd=elsewhere has no effect with sandbox=true: the script runs in an empty temporary directory. Set sandbox=false to run it in elsewhere.
+(setup.ansiterm-2.sh.tex)
+done
