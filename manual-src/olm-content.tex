@@ -495,6 +495,34 @@ optional argument in angle brackets: \code{<all>} forces columns in every
 mode, \code{<longform>} only in long forms, and
 \code{<presentation|longform>} in both behaviour classes.}
 
+\ldeen{Der Schlüssel \code{footnotes} bestimmt, wo Fußnoten aus den Spalten
+erscheinen: mit \code{page} (Vorgabe) als gewöhnliche Fußnoten der Seite,
+nummeriert wie der übrige Text, mit \code{column} unter ihrer Spalte wie
+in einer \env{minipage}. Die Spalten dürfen Verbatim-Material enthalten
+(\cs{verb}, \env{verbatim}, \env{minted}, Terminals), außer wenn die
+Umgebung in einem \env{frame} ohne Stern steht, der seinen Rumpf als
+Argument liest; dort ist \env{frame*} zu verwenden.}{The \code{footnotes} key determines where footnotes from the columns
+appear: with \code{page} (default) as ordinary footnotes of the page,
+numbered like the rest of the text, with \code{column} below their column
+as in a \env{minipage}. The columns may contain verbatim material
+(\cs{verb}, \env{verbatim}, \env{minted}, terminals), except when the
+environment sits in a \env{frame} without star, which reads its body as an
+argument; use \env{frame*} there.}
+
+\begin{verbatim}
+\begin{frame*}
+  \begin{twocolumns}[t,.45]
+    \begin{ansitermexec}
+      rustc hello.rs
+      ./hello
+    \end{ansitermexec}
+  \nextcolumn
+    Der Compiler erzeugt das Programm \verb|hello|.\footnote{Unter
+    Windows heißt es \texttt{hello.exe}.}
+  \end{twocolumns}
+\end{frame*}
+\end{verbatim}
+
 \subsection{\ldeen{Querverweise}{Cross References}}
 \ldeen{Für Verweise innerhalb derselben Dokumentinstanz können Sie die
 üblichen Befehle von \pkg{hyperref} verwenden. \osglecture\ stellt daneben
@@ -763,7 +791,7 @@ profile configuration rather than ordinary unit authoring.}
 \paragraph{\ldeen{Zweispaltige Inhalte}{Two-column content}.}
 \begin{environments}
   \environment{twocolumns}[\aarg{mode expression}\oarg{alignment, share,
-    sep=length}]
+    sep=length, footnotes=page|column}]
     \ldeen{setzt zwei Teile nebeneinander, wenn der Modusausdruck erfüllt ist
     (Vorgabe \code{presentation}), sonst nacheinander}{typesets two parts side
     by side when the mode expression matches (default \code{presentation}),

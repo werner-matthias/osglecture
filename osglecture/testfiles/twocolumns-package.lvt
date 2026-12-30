@@ -5,12 +5,12 @@
 \AssignLectureModeBehavior{script}{longform}
 \usepackage{osglecture-twocolumns}
 \ExplSyntaxOn
-\cs_new_eq:NN \osg_test_twocol_columns:nn \twocol_typeset_columns:nn
-\cs_new_eq:NN \osg_test_twocol_plain:n \twocol_typeset_plain:n
-\cs_set_protected:Npn \twocol_typeset_columns:nn #1#2
-  { \TYPE{PACKAGE~COLUMNS} \osg_test_twocol_columns:nn {#1}{#2} }
-\cs_set_protected:Npn \twocol_typeset_plain:n #1
-  { \TYPE{PACKAGE~STACKED} \osg_test_twocol_plain:n {#1} }
+\cs_new_eq:NN \osg_test_twocol_columns:n \__twocol_columns_begin:n
+\cs_new_eq:NN \osg_test_twocol_plain: \__twocol_plain_begin:
+\cs_set_protected:Npn \__twocol_columns_begin:n #1
+  { \TYPE{PACKAGE~COLUMNS} \osg_test_twocol_columns:n {#1} }
+\cs_set_protected:Npn \__twocol_plain_begin:
+  { \TYPE{PACKAGE~STACKED} \osg_test_twocol_plain: }
 \ExplSyntaxOff
 \begin{document}
 \START

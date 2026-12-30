@@ -1,7 +1,8 @@
 osglecture.cls
 - fix: continuation for chapters
 - fix: multiple targets for custom counters in ltx-talk
-- add: unified handling of verbatim
+- add: unified handling of verbatim in frames
+- fix: reimplement twocolumns to allow verbatim inside
 
 osgdocmk
 - add: --help option reports additional target

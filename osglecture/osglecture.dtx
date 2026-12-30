@@ -454,7 +454,7 @@
 \begin{environments}
 
 \environment{twocolumns}[\code{<}\meta{Modusausdruck}\code{>}
-  \oarg{Ausrichtung,Anteil,sep=Länge}]
+  \oarg{Ausrichtung,Anteil,sep=Länge,footnotes=page|column}]
   \ldeen{setzt zwei durch \cs{nextcolumn} getrennte Inhalte nebeneinander,
   wenn der Modusausdruck erfüllt ist, andernfalls untereinander. Der
   Modusausdruck steht in spitzen Klammern und ist standardmäßig
@@ -483,6 +483,21 @@ ungleichen Spaltenanteilen zu knapp wirkt.}{The \code{sep} key sets the
 gutter between the two columns to an arbitrary length, overriding the
 default \cs{columnsep} (e.g.\ \code{sep=1cm}); this is useful when the
 default gutter looks too tight with very unequal column shares.}
+
+\ldeen{Der Schlüssel \code{footnotes} bestimmt, wo Fußnoten aus den Spalten
+erscheinen: mit \code{page} (Vorgabe) als gewöhnliche Fußnoten der Seite,
+nummeriert wie der übrige Text, mit \code{column} unter ihrer Spalte wie
+in einer \env{minipage}. Die Spalten dürfen Verbatim-Material enthalten
+(\cs{verb}, \env{verbatim}, \env{minted}, Terminals), außer wenn die
+Umgebung in einem \env{frame} ohne Stern steht, der seinen Rumpf als
+Argument liest; dort ist \env{frame*} zu verwenden.}{The \code{footnotes} key determines where footnotes from the columns
+appear: with \code{page} (default) as ordinary footnotes of the page,
+numbered like the rest of the text, with \code{column} below their column
+as in a \env{minipage}. The columns may contain verbatim material
+(\cs{verb}, \env{verbatim}, \env{minted}, terminals), except when the
+environment sits in a \env{frame} without star, which reads its body as an
+argument; use \env{frame*} there.}
+
   \environment{presitemize}[\oarg{\ldeen{Optionen}{options}}]
     \ldeen{setzt eine flache Folge kurzer Aussagen in Präsentationen als
     \env{itemize}-Liste und verbindet sie in Langformen zu Fließtext. Die Klasse
@@ -5066,7 +5081,6 @@ default gutter looks too tight with very unequal column shares.}
 \tl_new:N  \l_twocol_a_align_tl
 \tl_new:N  \l_twocol_b_align_tl
 \seq_new:N \l_twocol_align_seq
-\seq_new:N \l_twocol_body_seq
 
 \box_new:N \l_twocol_a_box
 \box_new:N \l_twocol_b_box
@@ -5111,6 +5125,7 @@ default gutter looks too tight with very unequal column shares.}
     \tl_set:Nn \l_twocol_b_align_tl { c }
     \seq_clear:N \l_twocol_align_seq
     \dim_set:Nn \l_twocol_sep_dim { \columnsep }
+    \tl_set:Nn \l__twocol_footnotes_tl { page }
 
     \clist_map_inline:nn {#1}
       { \twocol_add_option:n {##1} }
@@ -5149,65 +5164,19 @@ default gutter looks too tight with very unequal column shares.}
       { \l_twocol_avail_dim - \l_twocol_a_dim }
   }
 
-\cs_new_protected:Npn \twocol_set_box:NNn #1#2#3
-  {
-    \vbox_set:Nn #1
-      {
-        \hsize=#2
-        \dim_set:Nn \linewidth { \hsize }
-        \dim_set:Nn \columnwidth { \hsize }
-        #3
-        \par
-      }
-  }
-
-% \ldeen*{Eine Fußnote innerhalb einer Spalte kann nicht über den
-% normalen \cs{insert}-Mechanismus gesetzt werden -- dieser lässt sich in
-% der verschachtelten \code{vbox}/\code{hbox}-Konstruktion von
-% \env{twocolumns} nie auflösen und hängt den Lauf auf. Wer in einer
-% Spalte eine Fußnote braucht, muss deren Inhalt daher selbst in eine
-% \env{minipage} einbetten, damit \cs{footnote} stattdessen den
-% \code{mpfootnote}-Mechanismus verwendet.
-%
-% \code{mpfootnote} ist dabei ein eigener, von \code{footnote}
-% unabhängiger Zähler, der bei jeder \env{minipage} wieder bei 0 beginnt
-% -- eine Fußnote in einer Spalte würde also isoliert mit ``1'' markiert
-% statt lückenlos in der Zählung des restlichen Dokuments weiterzulaufen.
-% \code{osgmpfnbase} merkt sich daher beim Betreten der \env{minipage}
-% den aktuellen Stand von \code{footnote}, \cs{thempfootnote} zeigt stets
-% \code{osgmpfnbase~+~mpfootnote} an, und beim Verlassen wird dieselbe
-% Summe -- \cs{global} gesetzt, damit sie die von \env{minipage} selbst
-% geöffnete Gruppe überlebt -- in \code{footnote} zurückgeschrieben.
-%
-% Ein direkter Versuch, \code{mpfootnote} selbst per
-% \cs{AtBeginEnvironment}\{minipage\} auf den aktuellen Zähler zu setzen,
-% scheitert: dieser Hook feuert \emph{vor} dem eigenen Startcode von
-% \env{minipage}, der \code{mpfootnote} anschließend ohnehin wieder auf 0
-% zurücksetzt. \code{osgmpfnbase} wird davon nicht berührt und bleibt
-% daher als separater, additiver Offset zuverlässig erhalten.}{A footnote
-% inside a column cannot be set via the normal \cs{insert} mechanism --
-% it can never be resolved inside \env{twocolumns}' nested
-% \code{vbox}/\code{hbox} construction and hangs the run. Anyone who
-% needs a footnote inside a column therefore has to wrap that column's
-% content in a \env{minipage} themselves, so \cs{footnote} uses the
-% \code{mpfootnote} mechanism instead.
-%
-% \code{mpfootnote} is a counter of its own, independent of
-% \code{footnote}, and restarts at 0 in every \env{minipage} -- a
-% footnote inside a column would therefore be marked ``1'' in isolation
-% instead of continuing the rest of the document's numbering without a
-% gap. \code{osgmpfnbase} therefore remembers the current value of
-% \code{footnote} when the \env{minipage} is entered, \cs{thempfootnote}
-% always displays \code{osgmpfnbase~+~mpfootnote}, and on exit the same
-% sum -- set \cs{global} so it survives the group \env{minipage} itself
-% opens -- is written back into \code{footnote}.
-%
-% Setting \code{mpfootnote} itself directly via
-% \cs{AtBeginEnvironment}\{minipage\} does not work: that hook fires
-% \emph{before} \env{minipage}'s own startup code, which afterwards
-% resets \code{mpfootnote} to 0 regardless. \code{osgmpfnbase} is
-% untouched by that reset and therefore reliably survives as a separate,
-% additive offset.}
+% \ldeen{Fußnoten in einer \env{minipage} (auch mit
+% \code{footnotes=column}) zählen im Dokument weiter: \code{osgmpfnbase}
+% merkt sich beim Betreten den Stand von \code{footnote}, \cs{thempfootnote}
+% zeigt \code{osgmpfnbase~+~mpfootnote}, und beim Verlassen wird die Summe
+% global nach \code{footnote} zurückgeschrieben. \code{mpfootnote} selbst
+% lässt sich nicht vorbesetzen, weil \env{minipage} es nach dem
+% Beginn-Hook auf 0 setzt.}{Footnotes in a \env{minipage} (also with
+% \code{footnotes=column}) continue the document's numbering:
+% \code{osgmpfnbase} records the value of \code{footnote} on entry,
+% \cs{thempfootnote} shows \code{osgmpfnbase~+~mpfootnote}, and on exit the
+% sum is written back globally to \code{footnote}. \code{mpfootnote} itself
+% cannot be preset, because \env{minipage} resets it to 0 after the begin
+% hook.}
 \RequirePackage{etoolbox}
 \newcounter{osgmpfnbase}
 \AtBeginEnvironment{minipage}
@@ -5257,28 +5226,147 @@ default gutter looks too tight with very unequal column shares.}
       { \tagstructend }
   }
 
-\cs_new_protected:Npn \twocol_typeset_columns:nn #1#2
+% \ldeen*{Die Umgebung holt ihren Rumpf nicht als Argument: Der Beginn
+% öffnet die Box der ersten Spalte, \cs{nextcolumn} schließt sie und öffnet
+% die zweite, das Ende schließt diese. Der Inhalt wird daher wie gewöhnlicher
+% Text gelesen, und Verbatim-Material (\cs{verb}, \env{verbatim},
+% \env{minted}, Terminals) funktioniert in beiden Spalten. Erst danach werden
+% die Boxen gemessen und gegeneinander ausgerichtet. Ein \env{frame} ohne
+% Stern liest seinen Rumpf selbst als Argument; dort bleibt Verbatim
+% ausgeschlossen, in \env{frame*} und außerhalb von Frames nicht.}{The
+% environment does not grab its body as an argument: the beginning opens
+% the first column's box, \cs{nextcolumn} closes it and opens the second,
+% the end closes that one. The content is therefore read like ordinary
+% text, and verbatim material (\cs{verb}, \env{verbatim}, \env{minted},
+% terminals) works in both columns. Only then are the boxes measured and
+% aligned against each other. A \env{frame} without star reads its body as
+% an argument itself; verbatim remains excluded there, not in \env{frame*}
+% and outside frames.}
+\bool_new:N \l__twocol_columns_bool
+\int_new:N \l__twocol_part_int
+\tl_new:N \l__twocol_footnotes_tl
+\keys_define:nn { osglecture/twocol }
+  {
+    footnotes .choices:nn = { page , column }
+      { \tl_set:Ne \l__twocol_footnotes_tl { \l_keys_choice_tl } } ,
+    footnotes .value_required:n = true ,
+  }
+\msg_new:nnn { osglecture } { twocol-third-column }
+  { twocolumns~takes~two~parts;~a~second~\iow_char:N\\nextcolumn~is~ignored. }
+\msg_new:nnn { osglecture } { twocol-nextcolumn-outside }
+  { \iow_char:N\\nextcolumn~is~only~allowed~inside~twocolumns. }
+\cs_new_protected:Npn \nextcolumn
+  { \msg_error:nn { osglecture } { twocol-nextcolumn-outside } }
+
+% \ldeen*{Fußnoten: Eine Fußnote in einer Box bliebe dort stecken, denn
+% \TeX{} lässt \cs{insert} nicht aus einer \code{vbox} auswandern. Mit der
+% Vorgabe \code{footnotes=page} bleibt \cs{footnote} in den Spalten
+% unverändert; nach dem Setzen löst Lua die Inserts (und Marken) aus den
+% Spaltenboxen und fügt sie hinter dem Spaltenblock in die umgebende
+% senkrechte Liste ein. Dort behandelt sie der Seitenumbruch wie jede andere
+% Fußnote, mit ihrer Nummer, ihren Ankern und ihrer Tagging-Struktur. Ein
+% innerer Spaltenblock gibt seine Inserts so an den äußeren weiter. Mit
+% \code{footnotes=column} wird jede Spalte stattdessen als \env{minipage}
+% gesetzt, und die Fußnoten stehen unter ihrer Spalte.}{Footnotes: a
+% footnote in a box would be stuck there, as \TeX{} does not let
+% \cs{insert} migrate out of a \code{vbox}. With the default
+% \code{footnotes=page}, \cs{footnote} stays unchanged in the columns;
+% after typesetting, Lua takes the inserts (and marks) out of the column
+% boxes and adds them to the surrounding vertical list after the column
+% block. There the page builder treats them like any other footnote, with
+% its number, its anchors, and its tagging structure. An inner column
+% block thus hands its inserts on to the outer one. With
+% \code{footnotes=column}, each column is set as a \env{minipage} instead,
+% and the footnotes stand below their column.}
+\box_new:N \l__twocol_out_box
+\ExplSyntaxOff
+\directlua{
+    osglecture_twocol = osglecture_twocol or { }
+    local ins_id, mark_id = node.id("ins"), node.id("mark")
+    local hlist_id, vlist_id = node.id("hlist"), node.id("vlist")
+    local pending = { }
+    local function collect(head)
+      local n = head
+      while n do
+        local nxt = n.next
+        if n.id == ins_id or n.id == mark_id then
+          head = node.remove(head, n)
+          n.next, n.prev = nil, nil
+          table.insert(pending, n)
+        elseif (n.id == hlist_id or n.id == vlist_id) and n.head then
+          n.head = collect(n.head)
+        end
+        n = nxt
+      end
+      return head
+    end
+    function osglecture_twocol.collect(register)
+      local b = tex.getbox(register)
+      if b and b.head then b.head = collect(b.head) end
+    end
+    function osglecture_twocol.flush()
+      for _, n in ipairs(pending) do node.write(n) end
+      pending = { }
+    end
+}
+\ExplSyntaxOn
+
+\cs_new_protected:Npn \__twocol_column_begin:NN #1#2
+  {
+    \vbox_set:Nw #1
+      \dim_set:Nn \hsize {#2}
+      \dim_set:Nn \linewidth { \hsize }
+      \dim_set:Nn \columnwidth { \hsize }
+      \str_if_eq:VnTF \l__twocol_footnotes_tl { column }
+        { \noindent \begin{minipage} { \hsize } }
+        { }
+  }
+\cs_new_protected:Npn \__twocol_column_end:
+  {
+      \str_if_eq:VnT \l__twocol_footnotes_tl { column }
+        { \end{minipage} }
+      \par
+    \vbox_set_end:
+  }
+
+% \ldeen{Rumpf in Spalten: \cs{nextcolumn} wechselt von der ersten in die
+% zweite Box.}{Body in columns: \cs{nextcolumn} switches from the first to
+% the second box.}
+\cs_new_protected:Npn \__twocol_columns_begin:n #1
   {
     \twocol_parse:n {#1}
-    \seq_set_split:Nnn \l_twocol_body_seq { \nextcolumn } {#2}
-
     \par
     \twocol_tag_begin:
+    \int_set:Nn \l__twocol_part_int { 1 }
+    \cs_set_protected:Npn \nextcolumn
+      {
+        \int_compare:nNnTF \l__twocol_part_int = { 1 }
+          {
+            \__twocol_column_end:
+            \int_set:Nn \l__twocol_part_int { 2 }
+            \__twocol_column_begin:NN \l_twocol_b_box \l_twocol_b_dim
+          }
+          { \msg_warning:nn { osglecture } { twocol-third-column } }
+      }
+    \__twocol_column_begin:NN \l_twocol_a_box \l_twocol_a_dim
+  }
+\cs_new_protected:Npn \__twocol_columns_end:
+  {
+    \__twocol_column_end:
+    \int_compare:nNnT \l__twocol_part_int = { 1 }
+      { \vbox_set:Nn \l_twocol_b_box { } }
+    \twocol_typeset_columns:
+  }
 
-    \twocol_set_box:NNn \l_twocol_a_box \l_twocol_a_dim
-      { \seq_item:Nn \l_twocol_body_seq {1} }
-
-    \twocol_set_box:NNn \l_twocol_b_box \l_twocol_b_dim
-      { \seq_item:Nn \l_twocol_body_seq {2} }
-
+\cs_new_protected:Npn \twocol_typeset_columns:
+  {
     \dim_set:Nn \l_twocol_h_dim
       {
         \dim_max:nn
           { \box_ht:N \l_twocol_a_box + \box_dp:N \l_twocol_a_box }
           { \box_ht:N \l_twocol_b_box + \box_dp:N \l_twocol_b_box }
       }
-
-    \hbox to \linewidth
+    \hbox_set_to_wd:Nnn \l__twocol_out_box { \linewidth }
       {
         \hbox to \l_twocol_a_dim
           { \twocol_aligned_box:NN \l_twocol_a_box \l_twocol_a_align_tl \hss }
@@ -5286,28 +5374,38 @@ default gutter looks too tight with very unequal column shares.}
         \hbox to \l_twocol_b_dim
           { \twocol_aligned_box:NN \l_twocol_b_box \l_twocol_b_align_tl \hss }
       }
+    \lua_now:e
+      { osglecture_twocol.collect(\int_eval:n { \l__twocol_out_box }) }
+    \box_use_drop:N \l__twocol_out_box
+    \lua_now:n { osglecture_twocol.flush() }
     \twocol_tag_end:
     \par
   }
 
-\cs_new_protected:Npn \twocol_typeset_plain:n #1
-  {
-    \seq_set_split:Nnn \l_twocol_body_seq { \nextcolumn } {#1}
-    \seq_use:Nn \l_twocol_body_seq { \par\smallskip }
-  }
+% \ldeen{Rumpf untereinander: \cs{nextcolumn} ist ein Absatzwechsel mit
+% kleinem Abstand.}{Body stacked: \cs{nextcolumn} is a paragraph break
+% with a small skip.}
+\cs_new_protected:Npn \__twocol_plain_begin:
+  { \cs_set_protected:Npn \nextcolumn { \par\smallskip } }
 
-\NewDocumentEnvironment{twocolumns}{ D<>{presentation} O{} +b }
+\NewDocumentEnvironment{twocolumns}{ D<>{presentation} O{} }
   {
     \group_begin:
     \tl_if_blank:nTF {#1}
       { \tl_set:Nn \l_tmpa_tl {presentation} }
       { \tl_set:Nn \l_tmpa_tl {#1} }
     \exp_args:NV \IfLectureModeTF \l_tmpa_tl
-      { \twocol_typeset_columns:nn {#2} {#3} }
-      { \twocol_typeset_plain:n {#3} }
+      { \bool_set_true:N \l__twocol_columns_bool }
+      { \bool_set_false:N \l__twocol_columns_bool }
+    \bool_if:NTF \l__twocol_columns_bool
+      { \__twocol_columns_begin:n {#2} }
+      { \__twocol_plain_begin: }
+  }
+  {
+    \bool_if:NT \l__twocol_columns_bool
+      { \__twocol_columns_end: }
     \group_end:
   }
-  {}
 
 \ExplSyntaxOff
 %</twocolumns>

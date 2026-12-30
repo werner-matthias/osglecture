@@ -1,0 +1,27 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <7> on input line ....
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <5> on input line ....
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <8> on input line ....
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <6> on input line ....
+AFTER-FIRST=1
+INSERTS-start=1
+LEFT-DONE
+RIGHT-DONE
+MARK=2
+MARK=3
+INNER-RIGHT
+OUTER-BEFORE-END
+AFTER-BLOCK=3
+INSERTS-after-page-block=4
+COLUMN-MODE-RIGHT
+AFTER-COLUMN-MODE=4
+INSERTS-after-column-mode=4
+STACK-RIGHT
+FRAME-LEFT
+FRAME-RIGHT
+Package osglecture Warning: twocolumns takes two parts; a second \nextcolumn is ignored.

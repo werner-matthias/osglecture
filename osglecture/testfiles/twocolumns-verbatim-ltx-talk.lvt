@@ -1,0 +1,26 @@
+\input regression-test
+\DocumentMetadata{}
+\documentclass[standalone,doctype=slides,profile=ltx-talk]{osglecture}
+\usepackage{fancyvrb}
+\ExplSyntaxOn
+\cs_new_eq:NN \osg_test_twocol_columns:n \__twocol_columns_begin:n
+\cs_set_protected:Npn \__twocol_columns_begin:n #1
+  { \TYPE{COLUMNS~options=#1} \osg_test_twocol_columns:n {#1} }
+\ExplSyntaxOff
+\begin{document}
+\START
+% twocolumns with verbatim material in an ltx-talk frame*, with overlays:
+% the frame body is re-read per slide, the columns read it normally.
+\begin{frame*}
+  \frametitle{Verbatim in columns}
+  \begin{twocolumns}[.5]
+    \verb|a#b%c| \typeout{LEFT-SLIDE-\arabic{slide}}
+  \nextcolumn
+    \begin{Verbatim}
+x % y {
+    \end{Verbatim}
+    \only<2>{second} \typeout{RIGHT-SLIDE-\arabic{slide}}
+  \end{twocolumns}
+\end{frame*}
+\END
+\end{document}

@@ -1,0 +1,69 @@
+\input regression-test
+\documentclass[standalone,doctype=script]{osglecture}
+\usepackage{fancyvrb}
+% Counts the inserts that reached the main vertical list (page so far and
+% recent contributions): footnotes from the columns must arrive there.
+\newcommand\countins[1]{\directlua{
+  local n = 0
+  local function scan(head)
+    for x in node.traverse(head) do
+      if x.id == node.id("ins") then n = n + 1 end
+    end
+  end
+  scan(tex.lists.page_head)
+  scan(tex.lists.contrib_head)
+  texio.write_nl("INSERTS-#1=" .. n)
+}}
+\begin{document}
+\START
+\footnote{before}\typeout{AFTER-FIRST=\arabic{footnote}}\par\countins{start}
+% The body is not grabbed: verbatim material works in both columns.
+\begin{twocolumns}<all>[t,.4]
+  left \verb|a#b%c| \typeout{LEFT-DONE}
+\nextcolumn
+  \begin{Verbatim}
+x % not a comment {
+  \end{Verbatim}
+  \typeout{RIGHT-DONE}
+\end{twocolumns}
+% footnotes=page (default): marks in the columns, texts after the block,
+% numbered on from the document; nested blocks defer to the outermost.
+\begin{twocolumns}<all>
+  one\footnote{in left}\typeout{MARK=\arabic{footnote}}
+\nextcolumn
+  two\footnote[7]{explicit number}
+  \begin{twocolumns}<all>
+    inner\footnote{nested}\typeout{MARK=\arabic{footnote}}
+  \nextcolumn
+    \typeout{INNER-RIGHT}
+  \end{twocolumns}
+  \typeout{OUTER-BEFORE-END}
+\end{twocolumns}
+\typeout{AFTER-BLOCK=\arabic{footnote}}\countins{after-page-block}
+% footnotes=column: minipage footnotes under the column, numbering goes on.
+\begin{twocolumns}<all>[footnotes=column]
+  col\footnote{under column}
+\nextcolumn
+  \typeout{COLUMN-MODE-RIGHT}
+\end{twocolumns}
+\typeout{AFTER-COLUMN-MODE=\arabic{footnote}}\countins{after-column-mode}
+% Stacked (default mode presentation in the script): plain footnotes.
+\begin{twocolumns}
+  \verb|$x^2$|\footnote{stacked}
+  \nextcolumn
+  \typeout{STACK-RIGHT}
+\end{twocolumns}
+% Inside frame*, whose body is re-read.
+\begin{frame*}
+  \begin{twocolumns}<all>
+    \verb|#1| \typeout{FRAME-LEFT}
+  \nextcolumn
+    \typeout{FRAME-RIGHT}
+  \end{twocolumns}
+\end{frame*}
+% A third part is ignored with a warning.
+\begin{twocolumns}<all>
+  a\nextcolumn b\nextcolumn c
+\end{twocolumns}
+\END
+\end{document}
