@@ -95,7 +95,7 @@ the whole collection but single packages, is to install them from TeX Live, e.g.
 tlmgr install osglecture langselect tagpax
 ````
 
-> [!Info]
+> [!NOTE]
 > Please note, that the packages in this repository are usually more up-to-date
 > than the versions from CTAN (and thus, TeX Live).
 

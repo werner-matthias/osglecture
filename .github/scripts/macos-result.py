@@ -16,13 +16,14 @@ ALLOCATION_ERROR = "The job was not acquired by Runner of type hosted even after
 RETRY_DELAYS = (120, 300)
 BADGE_BRANCH = "ci-badges"
 BADGE_FILE = "macos.svg"
+NEUTRAL_GRADIENT = ("#959DA5", "#6A737D")
 RESULTS = {
-    # Badge label, SVG color, and Checks API conclusion.
-    "success": ("passing", "#237a37", "success"),
-    "failure": ("failing", "#b52324", "failure"),
-    "not-tested": ("not tested", "#606060", "neutral"),
-    "cancelled": ("cancelled", "#606060", "cancelled"),
-    "unknown": ("unknown", "#606060", "action_required"),
+    # Badge label, Checks API conclusion, status width, and gradient stops.
+    "success": ("passing", "success", 50, ("#34D058", "#28A745")),
+    "failure": ("failing", "failure", 42, ("#CB2431", "#B31D28")),
+    "not-tested": ("not tested", "neutral", 64, NEUTRAL_GRADIENT),
+    "cancelled": ("cancelled", "cancelled", 60, NEUTRAL_GRADIENT),
+    "unknown": ("unknown", "action_required", 60, NEUTRAL_GRADIENT),
 }
 
 
@@ -108,7 +109,7 @@ def latest_badge_run(default_branch, run):
 
 
 def write_check(run, result, summary):
-    label, _, conclusion = RESULTS[result]
+    label, conclusion, _, _ = RESULTS[result]
     external_id = f"macos-result:{run['id']}"
     payload = {
         "name": CHECK_NAME,
@@ -171,22 +172,66 @@ def report(event):
         print(f"badge={str(badge).lower()}", file=output)
 
 
+def render_badge(result):
+    label, _, status_width, (top, bottom) = RESULTS[result]
+    title = f"Tests · macOS - {label}"
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{108 + status_width}" height="20" role="img" aria-label="{title}">
+  <title>{title}</title>
+  <defs>
+    <linearGradient id="workflow-fill" x2="0%" y2="100%">
+      <stop stop-color="#444D56" offset="0%"/>
+      <stop stop-color="#24292E" offset="100%"/>
+    </linearGradient>
+    <linearGradient id="state-fill" x2="0%" y2="100%">
+      <stop stop-color="{top}" offset="0%"/>
+      <stop stop-color="{bottom}" offset="100%"/>
+    </linearGradient>
+    <clipPath id="rounded-edges">
+      <rect width="{108 + status_width}" height="20" rx="3"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#rounded-edges)">
+    <rect width="108" height="20" fill="url(#workflow-fill)"/>
+    <rect x="108" width="{status_width}" height="20" fill="url(#state-fill)"/>
+  </g>
+  <g font-family="'DejaVu Sans',Verdana,Geneva,sans-serif" font-size="11">
+    <g fill="#010101" fill-opacity=".3" aria-hidden="true">
+      <text x="22.2" y="15">Tests · macOS</text>
+      <text x="112" y="15">{label}</text>
+    </g>
+    <g fill="#FFFFFF">
+      <text x="22.2" y="14">Tests · macOS</text>
+      <text x="112" y="14">{label}</text>
+    </g>
+  </g>
+  <!-- Octicons mark-github-16, Copyright (c) 2026 GitHub Inc., MIT License.
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE. -->
+  <path fill="#959DA5" transform="translate(4 3) scale(.875)"
+    d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/>
+</svg>
+'''
+
+
 def publish_badge(event):
     run = dict(event["workflow_run"], run_attempt=int(os.environ["ATTEMPT"]))
     if not latest_badge_run(event["repository"]["default_branch"], run):
         return
 
-    label, color, _ = RESULTS[os.environ["RESULT"]]
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="124" height="20" role="img" aria-label="macOS: {label}">
-  <title>Test - macOS: {label}</title>
-  <rect width="124" height="20" rx="3" fill="{color}"/>
-  <path d="M3 0H50V20H3Q0 20 0 17V3Q0 0 3 0Z" fill="#454545"/>
-  <g fill="white" font-family="Verdana, sans-serif" font-size="11" text-anchor="middle">
-    <text x="25" y="14">macOS</text>
-    <text x="87" y="14">{label}</text>
-  </g>
-</svg>
-'''
+    svg = render_badge(os.environ["RESULT"])
     ref = f"heads/{BADGE_BRANCH}"
     message = "Update macOS test badge"
     if api(f"git/ref/{ref}", missing_ok=True) is None:
