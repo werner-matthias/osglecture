@@ -40,22 +40,32 @@ Rule groups (`--rules=modes,figures,...`; default: all):
 |`modes` |`\only<article>{..}` -> `\lecturemode<longform>{..}`, `\alt<mode>{a}{b}` ->
 `\IfLectureModeTF`, `\medskip<mode>`/`\small<mode>`/`\vspace<mode>{..}`/`\footnote<mode>{..}`
 -> guarded by `\lecturemode`, size pairs -> `\ModeValue`, `\mode<mode>{..}` blocks,
-`\pipar` -> `\prespar`
+`\pipar` -> `\prespar`. With verbatim material in the argument: `\only`/`\alt<mode>` ->
+`lecturemode*` (`\lecturemodeelse` for the second branch), `\uncover`/`\visible`/`\invisible`
+and `\only` with overlays -> `uncoverenv`/`visibleenv`/`invisibleenv`/`onlyenv` (body on its
+own line)
 |`sections` |`\section<mode>..` -> `\lecturemode<mode>{\section..}`
-|`frames` |`[t]`/`[c]`/`[b]` -> `vertical-alignment=...`
+|`frames` |`[t]`/`[c]`/`[b]` -> `vertical-alignment=...`; a frame with verbatim material
+(or `fragile`) -> `frame*`, material after `\begin` on the next line, beamer's title
+argument -> `\frametitle`
 |`columns` |`twocolumns`: `T` -> `t`, mode specification before the options
 |`figures` |`\centerpic` -> `\centering\includegraphics` with `\ModeValue` widths;
 `artfigure`/`arttable` -> `figure`/`table` with `\caption`/`\label`
 |`semcat` |`catbar` -> `SemCatMark`, `catbox` -> `SemCatExplain`, `\qr` -> `\SemCatQR`,
 `\OsgDefineCategory` -> `\SemCatDefine`
 |`listings` |`\rusteditor`, `\inputminted` -> `\osglistinginput`; a `tearout` around a
-single listing -> `style=paper`
-|`terminals` |`terminal` -> `ansiterm`, `termexec` -> `ansitermexec`
+single listing -> `style=paper`; `\ctearoutbg` -> colour name `ctearoutbg` (define it
+with `\colorlet` in the project setup)
+|`terminals` |`terminal` -> `ansiterm` (an inner `Verbatim` is unwrapped; with
+`commandchars` its TeX commands become `escapeinside` segments), `termexec` ->
+`ansitermexec` (`cwd=code` or from `codedir=`; `^^J` becomes the line end, lines without it
+are joined, TeX comment lines vanish); material after `\end{...}` of a transcript,
+`Verbatim` or `semiverbatim` moves to the next line
 |`references` |`\xref` -> `\olref`, `\xarticleref`/`\xpresentationref` -> `\olref[type=..]`
 |`bibliography` |in `literaturelist`: `\bibprolog`/`\bibitem`/`\bibcomment` -> `\litgroup`/`\litentry`/`\litcomment`;
 `\PrintBibliography` -> `\printbibliography`. The class option `bib=` is reported; configure
 `\LectureProjectSetup{bibliography={...}}` instead
-|`class` |`\documentclass[..]{osgbeamer}` -> `\documentclass{osglecture}`; after `\lecture` a
+|`class` |`\osgpatchlabel` removed; `\documentclass[..]{osgbeamer}` -> `\documentclass{osglecture}`; after `\lecture` a
 title page (`\maketitle`, at the top level). The unit
 number is continued from the previous unit of the series; `--chapter=N` forces one
 (`\OsgLectureDeploymentChapter{N}`), which only the first unit of a series that does
@@ -68,4 +78,11 @@ Mode-qualified overlay specifications such as `<+|handout:0>` are kept:
 `\MakeOverlayAwareCommand` declarations the project setup needs for them.
 Everything without a single counterpart (`\xrefsmart`, `\pipar`, `columns`,
 `tearout` around arbitrary content, project boxes, ...) is listed with line
-numbers under "Manual candidates".
+numbers under "Manual candidates" -- among them paths into `../include/`, the enumitem
+keys `style`/`align`, `\addtocounter{framenumber}`, `\lstinline`, and a `\label` of a
+figure around a `catbox` (kept behind `SemCatExplain`, where it refers to the wrong
+counter).
+
+Tests: `texlua tools/test-legacy-rewrites.lua` from the repository root rewrites each
+`tools/testfiles/legacy-rewrites/NAME.tex` and compares the result with `NAME.expected`;
+`NAME.report` lists topics the report must name. The Linux CI runs it.

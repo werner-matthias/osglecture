@@ -1,0 +1,12 @@
+\only<article>{\begin{minted}{rust}
+x
+\end{minted}}
+\only<presentation>{plain \textbf{text}}
+\alt<presentation>{\verb|slides|}{\verb|script|}
+\alt<article>{a}{b}
+\uncover<2->{\begin{presitemize}\item \verb|x|\end{presitemize}}
+\uncover<2->{no verbatim}
+\visible<article>{\mintinline{rust}|y|}
+\mode<beamer>{\osgpatchlabel}
+\highLight[\ctearoutbg]{x} \mintinline[bgcolor=\ctearoutbg]{rust}|z|
+\draw[fill=\ctearoutbg,draw=none] (0,0) rectangle (1,1);

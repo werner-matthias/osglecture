@@ -1,0 +1,24 @@
+\begin{frame*}
+%
+  \frametitle{Fragile}
+  Text.
+\end{frame*}
+\begin{frame*}[vertical-alignment=top]
+  \frametitle{Verbatim without option}
+  \verb|a#b|
+\end{frame*}
+\begin{frame*}
+\frametitle{Beamer title}
+  \begin{minted}{rust}
+fn main() {}
+  \end{minted}
+\end{frame*}
+\begin{frame}[vertical-alignment=top,label=keep]
+  \frametitle{Plain} No verbatim here.
+\end{frame}
+\begin{frame*}[vertical-alignment=center]
+\frametitle{Moved}
+  \begin{ansiterm}[]
+$ ls
+  \end{ansiterm}
+\end{frame*}

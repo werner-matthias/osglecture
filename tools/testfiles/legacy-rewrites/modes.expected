@@ -1,0 +1,22 @@
+\begin{lecturemode*}<longform>
+\begin{minted}{rust}
+x
+\end{minted}
+\end{lecturemode*}
+\lecturemode<presentation>{plain \textbf{text}}
+\begin{lecturemode*}<presentation>
+\verb|slides|
+\lecturemodeelse
+\verb|script|
+\end{lecturemode*}
+\IfLectureModeTF{longform}{a}{b}
+\begin{uncoverenv}<2->
+\begin{presitemize}\item \verb|x|\end{presitemize}
+\end{uncoverenv}
+\uncover<2->{no verbatim}
+\begin{visibleenv}<longform>
+\mintinline{rust}|y|
+\end{visibleenv}
+
+\highLight[ctearoutbg]{x} \mintinline[bgcolor=ctearoutbg]{rust}|z|
+\draw[fill=ctearoutbg,draw=none] (0,0) rectangle (1,1);

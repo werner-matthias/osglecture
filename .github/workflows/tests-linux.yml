@@ -46,6 +46,9 @@ jobs:
           lualatex --version
           l3build version
 
+      - name: Test the legacy rewrite tool
+        run: texlua tools/test-legacy-rewrites.lua
+
       - name: Install, locate, compile, and uninstall
         run: bash .github/scripts/install-smoke-test.sh
 

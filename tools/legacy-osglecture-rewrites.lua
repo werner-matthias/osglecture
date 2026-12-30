@@ -23,14 +23,19 @@
 --   --quiet            print nothing but errors
 --
 -- The legacy source is never overwritten: OUTPUT must not exist.  Comments
--- and verbatim material (minted, lstlisting, verbatim, terminal, termexec,
--- \verb, \mintinline) are passed through untouched.
+-- and verbatim material (minted, lstlisting, verbatim, \verb, \mintinline)
+-- are passed through untouched; transcripts (terminal, termexec) only get
+-- what ansiterm needs.  Verbatim material also decides the form around it:
+-- a frame becomes frame*, \only/\alt with a mode lecturemode*, \uncover,
+-- \visible and \invisible their environment form.
+--
+-- Tests: texlua tools/test-legacy-rewrites.lua (from the repository root).
 --
 -- The script is deliberately conservative.  A construct is rewritten only
 -- when its legacy meaning maps onto exactly one osglecture construct;
 -- everything else is left as it is and listed with its line number.
 
-local VERSION = "2026-10-05"
+local VERSION = "2026-12-30"
 
 ----------------------------------------------------------------------------
 -- command line
@@ -183,19 +188,6 @@ local function note(pos, topic, detail)
   m.lines[#m.lines + 1] = line_of(pos)
 end
 
--- frame bodies: fancyvrb-based environments cannot be used inside them
-local frame_ranges = {}
-do
-  local pos = 1
-  while true do
-    local b = text:find("\\begin{frame}", pos)
-    if not b then break end
-    local e = text:find("\\end{frame}", b, true)
-    if not e then break end
-    frame_ranges[#frame_ranges + 1] = { b, e }
-    pos = e + 1
-  end
-end
 -- reading lists of the legacy osgbeamerbib: only there \bibitem is its
 -- entry command; elsewhere it is the standard LaTeX command
 local litlist_ranges = {}
@@ -217,11 +209,11 @@ local function in_litlist(pos)
   return false
 end
 
-local function in_frame(pos)
-  for _, r in ipairs(frame_ranges) do
-    if pos >= r[1] and pos <= r[2] then return true end
-  end
-  return false
+-- paths into the legacy include directory: the new project has Include/,
+-- and the difference in case breaks the build on case-sensitive systems
+for pos in text:gmatch("()%.%./include/") do
+  note(pos, "path ../include/",
+    "the project directory is Include/ (case matters on Linux); adjust the path")
 end
 
 -- commands that carried a mode specification but are left for
@@ -379,6 +371,7 @@ end
 
 local function wrap_mode(mode, content)
   if mode == nil or mode == "all" then return content end
+  if not content:find("%S") then return "" end
   return "\\lecturemode<" .. mode .. ">{" .. content .. "}"
 end
 
@@ -436,6 +429,8 @@ local REPORT_ONLY = {
   persindex = { "\\persindex", "project macro; keep in the project setup" },
   dindex = { "\\dindex", "project macro; keep in the project setup" },
   gistid = { "\\gistid", "legacy osggists; use a gist:/github: locator in \\osglistinginput" },
+  lstinline = { "\\lstinline",
+    "listings inline code; load listings in the project setup or use \\mintinline" },
   rustplayground = { "\\rustplayground",
     "legacy playground link; use link=... on the listing" },
   tucurl = { "\\tucurl", "legacy metadata; set in the project configuration" },
@@ -502,6 +497,42 @@ local function env_body(s, i, env)
   end
 end
 
+-- Verbatim material: environments that read their body verbatim (also the
+-- osglecture ones the tool writes) and inline verbatim commands.  \verb is
+-- masked, so its placeholder is looked up.
+local VERB_BEGIN = {}
+for _, n in ipairs {
+  "minted", "lstlisting", "verbatim", "Verbatim", "semiverbatim",
+  "terminal", "termexec", "termexec*", "ansiterm", "ansitermexec",
+  "lecturemode*", "onlyenv", "uncoverenv", "visibleenv", "invisibleenv",
+} do VERB_BEGIN[n] = true end
+
+local function has_verbatim(s)
+  for env in s:gmatch("\\begin{([%a]+%*?)}") do
+    if VERB_BEGIN[env] then return true end
+  end
+  if s:find("\\mintinline%f[%A]") or s:find("\\lstinline%f[%A]") then return true end
+  for n in s:gmatch("\1(%d+)\2") do
+    if masked[tonumber(n)]:match("^\\verb") then return true end
+  end
+  return false
+end
+
+-- true when something other than blanks follows pos on the same line
+local function rest_of_line(s, pos)
+  return s:match("^([^\n]*)", pos):find("%S") ~= nil
+end
+
+-- The environment form of a mode or overlay command, for verbatim material
+-- in its argument.  These environments collect their body verbatim from
+-- the line after \begin on, so the body always starts on a new line.
+local function env_form(env, spec, body, else_body)
+  local function block(t) return "\n" .. trim(t) .. "\n" end
+  local out = "\\begin{" .. env .. "}" .. (spec and ("<" .. spec .. ">") or "") .. block(body)
+  if else_body then out = out .. "\\lecturemodeelse" .. block(else_body) end
+  return out .. "\\end{" .. env .. "}"
+end
+
 ----------------------------------------------------------------------------
 -- command handlers: return replacement, position after the construct
 ----------------------------------------------------------------------------
@@ -515,6 +546,12 @@ function H.only(s, i, base)
   if not spec then return nil end
   local mode = pure_mode(spec)
   if not mode then
+    local args, e = parse(s, p, "m")
+    if args and has_verbatim(args[1]) then
+      count("\\only<overlay> with verbatim material -> onlyenv")
+      return env_form("onlyenv", normalise_overlay_spec(spec) or spec,
+        rewrite(args[1], base + p)), e
+    end
     if spec:find("%a") then
       count("kept: \\only with mode-qualified overlays (osgmodes evaluates them)")
     end
@@ -522,6 +559,12 @@ function H.only(s, i, base)
   end
   local args, e = parse(s, p, "m")
   if not args then return nil end
+  if has_verbatim(args[1]) then
+    local body = rewrite(args[1], base + p)
+    if mode == "all" then return body, e end
+    count("\\only<mode> with verbatim material -> lecturemode*")
+    return env_form("lecturemode*", mode, body), e
+  end
   do
     local _, nb = args[1]:gsub("\\begin%s*{", "")
     local _, ne = args[1]:gsub("\\end%s*{", "")
@@ -543,6 +586,12 @@ function H.alt(s, i, base)
   if not mode then return nil end
   local args, e = parse(s, p, "mm")
   if not args then return nil end
+  if has_verbatim(args[1]) or has_verbatim(args[2]) then
+    if mode == "all" then return rewrite(args[1], base + p), e end
+    count("\\alt<mode> with verbatim material -> lecturemode* with \\lecturemodeelse")
+    return env_form("lecturemode*", mode, rewrite(args[1], base + p),
+      rewrite(args[2], base + p)), e
+  end
   count("\\alt<mode> -> \\IfLectureModeTF")
   if mode == "all" then return rewrite(args[1], base + p), e end
   return "\\IfLectureModeTF{" .. mode .. "}{" .. rewrite(args[1], base + p)
@@ -572,6 +621,58 @@ function H.mode(s, i, base)
   if mode ~= spec:gsub("%s", "") then
     count("\\mode<article> switch -> \\mode<longform>")
     return "\\mode<" .. mode .. ">", p
+  end
+  return nil
+end
+
+local generic_mode_spec -- forward
+
+-- \uncover<2->{X} etc. with verbatim material in X: the environment form
+-- (osgmodes provides it in the long forms as well).  Otherwise the
+-- generic treatment of a mode specification applies.
+local function overlay_command(name)
+  return function(s, i, base)
+    if enabled("modes") then
+      local spec, p = angle(s, i)
+      local args, e
+      if spec then args, e = parse(s, p, "m") end
+      if args and has_verbatim(args[1]) then
+        count("\\" .. name .. "<...> with verbatim material -> " .. name .. "env")
+        local mode = pure_mode(spec)
+        if mode == "all" then return rewrite(args[1], base + p), e end
+        return env_form(name .. "env", mode or normalise_overlay_spec(spec) or spec,
+          rewrite(args[1], base + p)), e
+      end
+    end
+    return generic_mode_spec(name, s, i, base)
+  end
+end
+H.uncover = overlay_command("uncover")
+H.visible = overlay_command("visible")
+H.invisible = overlay_command("invisible")
+
+-- osgbeamer's label patch has no counterpart
+function H.osgpatchlabel(s, i, base)
+  if not enabled("class") then return nil end
+  local _, p = angle(s, i)
+  count("\\osgpatchlabel removed")
+  return "", p or i
+end
+
+-- \ctearoutbg expanded to a colour expression; not every colour interface
+-- expands a macro (lua-ul's \highLight under ltx-talk does not).  A named
+-- colour works everywhere; the project setup defines it with \colorlet.
+function H.ctearoutbg(s, i, base)
+  if not enabled("listings") then return nil end
+  count("\\ctearoutbg -> colour name ctearoutbg (\\colorlet{ctearoutbg}{...} in the project setup)")
+  return "ctearoutbg", s:match("^[ \t]*()", i)
+end
+
+function H.addtocounter(s, i, base)
+  local args = parse(s, i, "mm")
+  if args and trim(args[1]) == "framenumber" then
+    note(base + i, "\\addtocounter{framenumber}",
+      "beamer counter; ltx-talk numbers frames itself -- remove or rewrite by hand")
   end
   return nil
 end
@@ -803,17 +904,29 @@ local FRAME_KEYS = {
   b = "vertical-alignment=bottom",
 }
 
+-- A frame with verbatim material becomes frame*, whose body is read
+-- verbatim instead of as an argument (beamer's fragile, also without the
+-- option).  frame* collects its body from the line after \begin on, so
+-- material on that line moves down, and beamer's title argument becomes
+-- \frametitle.
 function E.frame(s, i, base)
   if not enabled("frames") then return nil end
-  local args, e = parse(s, i, "ao")
-  if not args or (not args[1] and not args[2]) then return nil end
+  local args, p = parse(s, i, "ao")
   if args[2] and args[2]:find("\1", 1, true) then return nil end
-  local out, changed = "\\begin{frame}", false
-  if args[1] then out = out .. "<" .. args[1] .. ">" end
+  local title, pt
+  do
+    local j = s:match("^[ \t]*()", p)
+    if s:sub(j, j) == "{" then title, pt = balanced(s, j, "{", "}") end
+  end
+  local bs, be, after = env_body(s, pt or p, "frame")
+  if not bs then return nil end
+  local raw = s:sub(bs, be)
+  local body = rewrite(raw, base + bs)
+  local keep, changed, fragile = {}, false, false
   if args[2] then
-    local keep = {}
     for _, it in ipairs(split_keys(args[2])) do
-      if FRAME_KEYS[it] then keep[#keep + 1] = FRAME_KEYS[it]; changed = true
+      if key_of(it) == "fragile" then fragile = true; changed = true
+      elseif FRAME_KEYS[it] then keep[#keep + 1] = FRAME_KEYS[it]; changed = true
       else
         keep[#keep + 1] = it
         if key_of(it) ~= "label" then
@@ -822,11 +935,30 @@ function E.frame(s, i, base)
         end
       end
     end
-    if #keep > 0 then out = out .. "[" .. table.concat(keep, ",") .. "]" end
   end
-  if not changed then return nil end
-  count("frame options -> ltx-talk keys")
-  return out, e
+  local star = fragile or has_verbatim(raw) or has_verbatim(body)
+  if not star then
+    local head = "\\begin{frame}" .. s:sub(i, (pt or p) - 1)
+    if changed then
+      count("frame options -> ltx-talk keys")
+      head = "\\begin{frame}" .. (args[1] and ("<" .. args[1] .. ">") or "")
+        .. (#keep > 0 and ("[" .. table.concat(keep, ",") .. "]") or "")
+        .. (title and ("{" .. title .. "}") or "")
+    end
+    return head .. body .. "\\end{frame}", after
+  end
+  count("frame with verbatim material -> frame*")
+  if not body:match("^[ \t]*\n") then
+    count("frame*: material after \\begin moved to the next line")
+    body = "\n" .. body:gsub("^[ \t]+", "")
+  end
+  if title and trim(title) ~= "" then
+    count("frame*: title argument -> \\frametitle")
+    body = "\n\\frametitle{" .. rewrite(title, base + p) .. "}" .. body
+  end
+  return "\\begin{frame*}" .. (args[1] and ("<" .. args[1] .. ">") or "")
+    .. (#keep > 0 and ("[" .. table.concat(keep, ",") .. "]") or "")
+    .. body .. "\\end{frame*}", after
 end
 
 function E.twocolumns(s, i, base)
@@ -854,6 +986,24 @@ function E.twocolumns(s, i, base)
   return "\\begin{twocolumns}" .. (spec and ("<" .. spec .. ">") or "")
     .. (o and ("[" .. o .. "]") or ""), e
 end
+
+-- enumitem keys unknown under tagging=on
+local function list_options(s, i, base, env)
+  local o = balanced(s, i, "[", "]")
+  if o and not o:find("\1", 1, true) then
+    for _, it in ipairs(split_keys(o)) do
+      local k = key_of(it)
+      if k == "style" or k == "align" then
+        note(base + i, env .. " option '" .. k .. "'",
+          "enumitem key unknown when tagging is on; remove or replace (e.g. leftmargin)")
+      end
+    end
+  end
+  return nil
+end
+E.description = list_options
+E.itemize = list_options
+E.enumerate = list_options
 
 local PRESITEMIZE_KEYS = { language = true, punctuation = true, whitespace = true }
 
@@ -986,11 +1136,22 @@ function E.figure(s, i, base, env)
   local bs, be, after = env_body(s, p, env)
   if not bs then return nil end
   local body = s:sub(bs, be)
-  local inner = trim(body)
+  -- \label next to the box (before or after it) belonged to the figure
+  local labels = {}
+  local inner = trim(body:gsub("\\label%s*(%b{})", function(l)
+    labels[#labels + 1] = l; return ""
+  end))
   if inner:match("^\\begin{catbox}") and inner:match("\\end{catbox}$")
      and select(2, inner:gsub("\\begin{catbox}", "")) == 1 then
     count("figure around a single catbox removed")
-    return rewrite(body, base + bs), after
+    local out = rewrite(inner, base + bs)
+    if #labels > 0 then
+      note(base + i, "\\label of a figure around a catbox",
+        "kept behind SemCatExplain; it refers to the counter stepped last, not to the "
+          .. "box, until SemCatExplain takes a label")
+      for _, l in ipairs(labels) do out = out .. "\n\\label" .. l end
+    end
+    return out, after
   end
   return nil
 end
@@ -1024,19 +1185,112 @@ function H.PrintBibliography(s, i, base)
 end
 
 -- terminals
+
+-- Text in a terminal written for Verbatim with commandchars=\\\{\}: TeX
+-- commands become escapeinside segments of ansiterm, \{ \} \<space> etc. the
+-- character itself, bare braces (grouping) vanish.  The delimiter is a
+-- character the text does not contain.  nil when a command spans a line.
+local function tex_escapes(text)
+  local delim
+  for _, c in ipairs { "@", "|", "!", "`" } do
+    if not text:find(c, 1, true) then delim = c; break end
+  end
+  if not delim then return nil end
+  local out, i = {}, 1
+  while i <= #text do
+    local c = text:sub(i, i)
+    if c == "\\" then
+      local name = text:match("^\\(%a+)", i)
+      if name then
+        local j = i + 1 + #name
+        while text:sub(j, j) == "{" do
+          local _, e = balanced(text, j, "{", "}")
+          if not e then return nil end
+          j = e
+        end
+        local segment = text:sub(i, j - 1)
+        if segment:find("\n") then return nil end
+        out[#out + 1] = delim .. segment .. delim; i = j
+      else
+        out[#out + 1] = text:sub(i + 1, i + 1); i = i + 2
+      end
+    elseif c == "{" or c == "}" then i = i + 1
+    else out[#out + 1] = c; i = i + 1 end
+  end
+  return table.concat(out), delim
+end
+
+-- fancyvrb rejects material after \end{...} on the same line
+local function own_line(s, after)
+  if rest_of_line(s, after) then
+    count("material after a transcript moved to the next line")
+    return "\n"
+  end
+  return ""
+end
+
 function E.terminal(s, i, base, env)
   if not enabled("terminals") then return nil end
   local bs, be, after = env_body(s, i, env)
   if not bs then return nil end
-  if in_frame(base + i) then
-    note(base + i, "ansiterm inside a frame",
-      "ansiterm scans its body verbatim and cannot sit inside a frame, whose body "
-        .. "is grabbed as an argument; move the transcript out of the frame or into a file")
+  local raw = unmask(s:sub(bs, be))
+  local options, content = {}, raw
+  -- a Verbatim inside the terminal (for its options): unwrapped
+  local vopts, inner = raw:match("^%s*\\begin{Verbatim}(%b[])[^\n]*\n(.-)\\end{Verbatim}%s*$")
+  if not vopts then
+    inner = raw:match("^%s*\\begin{Verbatim}[^\n]*\n(.-)\\end{Verbatim}%s*$")
+  end
+  if inner then
+    count("terminal: inner Verbatim unwrapped")
+    content = "\n" .. inner
+    local escape = false
+    for _, it in ipairs(vopts and split_keys(vopts:sub(2, -2)) or {}) do
+      local k = key_of(it)
+      if k == "commandchars" then escape = true
+      elseif k ~= "gobble" then
+        note(base + i, "terminal: Verbatim option '" .. k .. "' dropped",
+          "ansiterm lays out the transcript itself (font size: fontsize=...)")
+      end
+    end
+    if escape then
+      local converted, delim = tex_escapes(inner)
+      if converted then
+        count("terminal: commandchars -> escapeinside")
+        options[#options + 1] = "escapeinside=" .. delim .. delim
+        content = "\n" .. converted
+      else
+        note(base + i, "terminal with commandchars",
+          "TeX commands not converted (a command spans a line, or no free delimiter); "
+            .. "mark them with escapeinside by hand")
+      end
+    end
   end
   count("terminal -> ansiterm")
   -- ansiterm currently needs its optional argument: without the brackets
   -- fancyvrb takes the first body line for trailing material of \begin
-  return "\\begin{ansiterm}[]" .. s:sub(bs, be) .. "\\end{ansiterm}", after
+  return "\\begin{ansiterm}[" .. table.concat(options, ",") .. "]" .. mask(content)
+    .. "\\end{ansiterm}" .. own_line(s, after), after
+end
+
+-- robExt read the termexec body as tokens: TeX comments vanished, line
+-- ends were spaces and ^^J the only line break.  ansitermexec hands its
+-- body to the shell line by line, so ^^J becomes the line end and lines
+-- that were joined are joined here.
+local function termexec_script(raw)
+  local lines = {}
+  for line in (raw .. "\n"):gmatch("(.-)\n") do
+    if not line:match("^%s*%%") then
+      lines[#lines + 1] = (line:gsub("([^\\])%%.*$", "%1"))
+    end
+  end
+  local last = raw:match("\n([ \t]*)$") or ""
+  local indent = raw:match("\n([ \t]*)%S") or ""
+  local commands = {}
+  for piece in (table.concat(lines, "\n") .. "^^J"):gmatch("(.-)%^%^J") do
+    local command = trim(piece:gsub("%s*\n%s*", " "))
+    if command ~= "" then commands[#commands + 1] = indent .. command end
+  end
+  return "\n" .. table.concat(commands, "\n") .. "\n" .. last
 end
 
 local function termexec(s, i, base, env)
@@ -1045,7 +1299,7 @@ local function termexec(s, i, base, env)
   p = p or i
   local bs, be, after = env_body(s, p, env)
   if not bs then return nil end
-  local keep = {}
+  local keep, cwd = {}, nil
   if o and o:find("\1", 1, true) then
     note(base + i, "termexec options containing a comment", "environment left unchanged")
     return nil
@@ -1056,24 +1310,35 @@ local function termexec(s, i, base, env)
       if k == "last" then keep[#keep + 1] = "lines={-" .. v .. "}"
       elseif k == "first" then keep[#keep + 1] = "lines={" .. v .. "-}"
       elseif k == "range" or k == "lines" or k == "linerange" then keep[#keep + 1] = "lines={" .. v:gsub("^{(.*)}$", "%1") .. "}"
+      elseif k == "codedir" then cwd = v:gsub("^{(.*)}$", "%1"):gsub("^%./", "")
       else
         note(base + i, "termexec key '" .. (k or it) .. "' dropped",
           "legacy osgcode key without counterpart in ansitermexec")
       end
     end
   end
+  -- the legacy default was codedir=./code
+  table.insert(keep, 1, "cwd=" .. (cwd or "code"))
   if env == "termexec*" then
     note(base + i, "termexec* (unbreakable)", "rewritten as ansitermexec; check page breaks")
   end
-  if in_frame(base + i) then
-    note(base + i, "ansitermexec inside a frame",
-      "ansitermexec scans its body verbatim and cannot sit inside a frame, whose body "
-        .. "is grabbed as an argument; move the transcript out of the frame or into a file")
-  end
+  local raw = unmask(s:sub(bs, be))
+  local script = termexec_script(raw)
+  if script ~= raw then count("termexec: ^^J, joined lines and comments -> shell lines") end
   count("termexec -> ansitermexec")
   return "\\begin{ansitermexec}[" .. table.concat(keep, ", ") .. "]"
-    .. s:sub(bs, be) .. "\\end{ansitermexec}", after
+    .. mask(script) .. "\\end{ansitermexec}" .. own_line(s, after), after
 end
+-- the other fancyvrb environments: only the material after \end moves
+local function fancyvrb_env(s, i, base, env)
+  local bs, be, after = env_body(s, i, env)
+  if not bs or not rest_of_line(s, after) then return nil end
+  return "\\begin{" .. env .. "}" .. s:sub(i, be) .. "\\end{" .. env .. "}"
+    .. own_line(s, after), after
+end
+E.Verbatim = fancyvrb_env
+E.semiverbatim = fancyvrb_env
+
 E.termexec = termexec
 E["termexec*"] = termexec
 
@@ -1103,7 +1368,7 @@ end
 -- the scanner
 ----------------------------------------------------------------------------
 
-local function generic_mode_spec(name, s, i, base)
+function generic_mode_spec(name, s, i, base)
   -- \name<spec> for commands without a dedicated handler
   if not enabled("modes") then return nil end
   local spec, p = angle(s, i)

@@ -1,0 +1,10 @@
+\begin{SemCatExplain}[category=support]{Title}
+    Body.
+  \end{SemCatExplain}
+\label{fig:box}
+\includegraphics{../include/ferris}
+\begin{description}[leftmargin=1cm,style=nextline,align=right]
+\item[a] b
+\end{description}
+\only<6>{\addtocounter{framenumber}{1}}
+\lstinline|x|
