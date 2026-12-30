@@ -75,6 +75,9 @@ jobs:
         run: |
           lualatex --version
           l3build version
+          # ansitermexec runs its scripts with the sh found in PATH (here
+          # the one from Git for Windows); cmd.exe's own lookup decides.
+          cmd /c "where sh"
 
       # Opt-in interactive debug session: dispatch with debug=true to get an
       # SSH shell on the actual Windows runner, in the same state as CI,

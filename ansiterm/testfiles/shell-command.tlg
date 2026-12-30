@@ -1,0 +1,7 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+unix-traced: cd 'work dir' && PS4='__ANSITERM_INPUT_2A2F0B__' '/bin/sh' -x '/tmp/a/script' >'/tmp/a/raw' 2>&1
+unix-plain: cd '.' && '/bin/bash' '/tmp/a/script' >'/tmp/a/raw' 2>&1
+unix-quote: cd 'it'\''s' && '/bin/sh' '/tmp/s' >'/tmp/r' 2>&1
+windows-traced: cd /d "job.ansiterm-cache\.run-1" && set "PS4=__ANSITERM_INPUT_2A2F0B__" && "sh" -x "D:/a/test/script" >"D:/a/test/raw" 2>&1
+windows-plain: cd /d "." && "C:/msys64/usr/bin/bash.exe" "D:/a/script" >"D:/a/raw" 2>&1

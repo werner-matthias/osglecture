@@ -1,0 +1,23 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage{ansiterm}
+% The command line for running a script, for both kinds of system
+% (os.execute uses /bin/sh on Unix-like systems, cmd.exe on Windows). Only
+% the string is built here, nothing is executed, so both forms are checked
+% on every platform.
+\begin{document}
+\START
+\directlua{
+  local function show(label, ...)
+    texio.write_nl(label .. ": " .. ansiterm.shell_command(...))
+  end
+  show("unix-traced", "unix", "/bin/sh", "work dir", "/tmp/a/script", "/tmp/a/raw", true)
+  show("unix-plain", "unix", "/bin/bash", ".", "/tmp/a/script", "/tmp/a/raw", false)
+  show("unix-quote", "unix", "/bin/sh", "it's", "/tmp/s", "/tmp/r", false)
+  show("windows-traced", "windows", "/bin/sh", "job.ansiterm-cache/.run-1",
+    "D:" .. string.char(92) .. "a" .. string.char(92) .. "test/script", "D:/a/test/raw", true)
+  show("windows-plain", "windows", "C:/msys64/usr/bin/bash.exe", ".",
+    "D:/a/script", "D:/a/raw", false)
+}
+\END
+\end{document}

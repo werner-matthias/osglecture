@@ -23,8 +23,9 @@ dofile("../build.lua")
 -- only the extraction used for this comparison is affected.
 checkengines = { "luatex" }
 
--- --shell-escape is only a capability, not an invitation: none of the
--- other tests call out to a shell, and exec-tagging itself additionally
+-- --shell-escape is only a capability, not an invitation: only the tests
+-- of ansitermexec (output-directory, scratch-variable, escapeinside-exec)
+-- call out to a shell, on every platform, and exec-tagging additionally
 -- requires ANSITERM_RUN_EXEC_TESTS=1 in the environment before it will
 -- actually run a command (see that file for why). It stays excluded from
 -- plain "l3build check" either way -- run it by name to opt in.

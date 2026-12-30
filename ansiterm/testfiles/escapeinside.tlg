@@ -6,12 +6,6 @@ LaTeX Font Info:    Font shape `TU/lmtt/bx/n' in size <9> not available
 RAW-STATIC
 )
 STATIC-DONE
-(escapeinside.ansiterm-2.sh.tex
-RAW-INPUT
-)
-output-escaped=yes
-input-raw=yes
-EXEC-DONE
 ! Package ansiterm Error: escapeinside needs exactly two characters (got '@'); ignored.
 Type <return> to continue.
  ...                                              

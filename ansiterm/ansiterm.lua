@@ -353,6 +353,32 @@ local function introduce_escape(s,marker)
   return table.concat(out)
 end
 
+-- The command line that runs the script.  os.execute hands it to /bin/sh on
+-- Unix-like systems and to cmd.exe on Windows, so it is built for the one
+-- or the other: cmd.exe knows neither single quotes nor a leading
+-- variable assignment, so there PS4 is set with \texttt{set} (the shell
+-- inherits it), paths are double-quoted and \texttt{cd /d} also switches
+-- the drive.  Windows has no /bin/sh; the default then means the
+-- \texttt{sh} found in PATH (Git for Windows, MSYS2, Cygwin).  Such a shell
+-- takes forward slashes in Windows paths, cmd.exe's \texttt{cd} wants
+-- backslashes.  The command starts with \texttt{cd}, never with a quote, so
+-- cmd.exe does not strip the outer quotes.
+function M.shell_command(ostype,shell,work,runnable,raw,show_input)
+  if ostype=="windows" then
+    if shell=="/bin/sh" then shell="sh" end
+    local function q(path) return '"'..tostring(path)..'"' end
+    local function slashes(path) return (tostring(path):gsub("\\","/")) end
+    return "cd /d "..q(tostring(work):gsub("/","\\")).." && "
+      ..(show_input and 'set "PS4='..trace_marker..'" && ' or "")
+      ..q(shell)..(show_input and " -x" or "").." "..q(slashes(runnable))
+      .." >"..q(slashes(raw)).." 2>&1"
+  end
+  return "cd "..quote(work).." && "
+    ..(show_input and "PS4="..quote(trace_marker).." " or "")
+    ..quote(shell)..(show_input and " -x" or "").." "..quote(runnable)
+    .." >"..quote(raw).." 2>&1"
+end
+
 function M.render(o)
   o.source=in_output_dir(o.source); o.output=in_output_dir(o.output)
   raw_segments={}
@@ -387,9 +413,8 @@ function M.run(o)
     local raw=o.cache_dir.."/.output-"..key
     local runnable=o.cache_dir.."/.script-"..key
     write(runnable,script,true)
-    local tracing=o.show_input and "PS4="..quote(trace_marker).." " or ""
-    local option=o.show_input and " -x" or ""
-    local command="cd "..quote(work).." && "..tracing..quote(o.shell)..option.." "..quote(absolute(runnable)).." >"..quote(absolute(raw)).." 2>&1"
+    local command=M.shell_command(os.type,o.shell,work,absolute(runnable),
+      absolute(raw),o.show_input)
     status=status_code(os.execute(command)); output=read(raw,true); os.remove(raw)
     os.remove(runnable)
     if o.sandbox then erase_tree(work) end

@@ -1,3 +1,4 @@
 - fix: different paths for ansitermexec
 - fix: lost filename
 - add: TeX escape
+- add: shell execution in Windows

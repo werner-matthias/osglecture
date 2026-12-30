@@ -141,7 +141,12 @@ The package provides two environments and needs Lua\LaTeX.}
   \keyval{title}{\ldeen{Überschrift des Terminals}{Terminal title}}\Default*{terminal}
   \keyval{fontsize}{\ldeen{Schriftgrößenbefehl}{font size command}}\Default*{\cs{small}}
   \keyval{shell}{\ldeen{Shell}{shell}\xo}\Default{/bin/sh}
-  \ldeen{Shell zur Ausführung}{shell for execution}
+  \ldeen{Shell zur Ausführung, eine POSIX-Shell. Unter Windows bedeutet die
+  Vorgabe das \code{sh} im Suchpfad (etwa aus Git for Windows, MSYS2 oder
+  Cygwin); ein anderer Wert ist dort ein Programmname oder Pfad.}{Shell for
+  execution, a POSIX shell. On Windows the default means the \code{sh} in
+  the search path (e.g.\ from Git for Windows, MSYS2, or Cygwin); another
+  value is a program name or path there.}
   \keyval{cwd}{\ldeen{Verzeichnis}{directory}\xo}\Default{.}
   \ldeen{Arbeitsverzeichnis für die Ausführung}{working directory for execution}
   \keychoice{cache}{true, false, refresh}\Default{\xo{}true}

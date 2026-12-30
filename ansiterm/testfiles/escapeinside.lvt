@@ -10,24 +10,6 @@
 §[1;31mred @\typeout{RAW-STATIC}\textbf{x}@ text§[0m single @ stays
 \end{ansiterm}
 \TYPE{STATIC-DONE}
-% Script: the segment is removed before execution and shown in the echoed
-% input line; output that happens to contain the delimiters is never TeX.
-% The script line itself must not contain a delimiter, hence the octal
-% escapes for @ and the backslash in printf.
-\begin{ansitermexec}[escapeinside=@@,cache=false,sandbox=false,prompt={$ }]
-echo hi @\typeout{RAW-INPUT}@
-printf '\100\134typeout{FROM-OUTPUT}\100\n'
-\end{ansitermexec}
-\directlua{
-  local bs = string.char(92)
-  local h = io.open(tex.jobname .. ".ansiterm-2.sh.tex", "rb")
-  local c = h:read("a"); h:close()
-  c = c:gsub(bs .. "allowbreak{}", "")
-  local escaped = bs .. "textbackslash{}typeout" .. bs .. "{FROM-OUTPUT" .. bs .. "}"
-  texio.write_nl("output-escaped=" .. (c:find(escaped, 1, true) and "yes" or "no"))
-  texio.write_nl("input-raw=" .. (c:find(bs .. "typeout{RAW-INPUT}", 1, true) and "yes" or "no"))
-}
-\TYPE{EXEC-DONE}
 \ExplSyntaxOn
 \keys_set:nn{ansiterm}{escapeinside=@}
 \ExplSyntaxOff
