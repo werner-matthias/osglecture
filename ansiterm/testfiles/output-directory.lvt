@@ -1,0 +1,45 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage{ansiterm}
+% With -output-directory (osgdocmk, latexmk -outdir) TeX writes the
+% transcript files into that directory and passes it to the engine as
+% TEXMF_OUTPUT_DIRECTORY; the Lua side must read and write there, not in
+% the current directory. The variable is set by hand here, and the files
+% TeX would have written are put into the directory directly.
+\directlua{
+  lfs.mkdir("outdir-test")
+  local f = io.open("outdir-test/od-1.sh", "wb")
+  f:write("echo from-outdir\string\n"); f:close()
+  f = io.open("outdir-test/od-2.txt", "wb")
+  f:write("plain transcript\string\n"); f:close()
+  os.remove("od-1.sh.tex"); os.remove("od-2.txt.tex")
+  os.setenv("TEXMF_OUTPUT_DIRECTORY", "outdir-test")
+  ansiterm.run {
+    source = "od-1.sh", output = "od-1.sh.tex", shell = "/bin/sh",
+    cwd = ".", cache = "false", cache_dir = "od.ansiterm-cache",
+    sandbox = false, show_input = false, prompt = "$ ",
+    lines = "1-", ellipsis = false
+  }
+  ansiterm.render {
+    source = "od-2.txt", output = "od-2.txt.tex", escape_char = ""
+  }
+  os.setenv("TEXMF_OUTPUT_DIRECTORY", nil)
+}
+\begin{document}
+\START
+\directlua{
+  local function exists(p) return lfs.attributes(p) and "yes" or "no" end
+  local function has(p, s)
+    local h = io.open(p, "rb"); if not h then return "no" end
+    local c = h:read("a"); h:close()
+    c = c:gsub("\\allowbreak{}", "")
+    return c:find(s, 1, true) and "yes" or "no"
+  end
+  texio.write_nl("exec-result-in-outdir=" .. exists("outdir-test/od-1.sh.tex"))
+  texio.write_nl("exec-result-in-cwd=" .. exists("od-1.sh.tex"))
+  texio.write_nl("exec-output-captured=" .. has("outdir-test/od-1.sh.tex", "from-outdir"))
+  texio.write_nl("cache-dir-in-outdir=" .. exists("outdir-test/od.ansiterm-cache"))
+  texio.write_nl("render-result-in-outdir=" .. exists("outdir-test/od-2.txt.tex"))
+  texio.write_nl("render-result-in-cwd=" .. exists("od-2.txt.tex"))
+}
+\end{document}

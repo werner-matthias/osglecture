@@ -22,6 +22,25 @@ local function write(path, value, binary)
   f:write(value); f:close()
 end
 
+-- Files written by TeX (\begin{VerbatimOut}, the \input of the result)
+-- live in the output directory when one is given (-output-directory, as
+-- osgdocmk and latexmk -outdir use it); the Lua side has to look there
+-- too, not in the current directory. TeX Live passes the directory to the
+-- engine as TEXMF_OUTPUT_DIRECTORY.
+local function is_absolute(path)
+  return path:match("^/") ~= nil or path:match("^%a:[/\\]") ~= nil
+    or path:match("^[/\\][/\\]") ~= nil
+end
+local function in_output_dir(path)
+  local dir = os.getenv("TEXMF_OUTPUT_DIRECTORY")
+  if dir == nil or dir == "" or is_absolute(path) then return path end
+  return dir .. "/" .. path
+end
+local function absolute(path)
+  if is_absolute(path) then return path end
+  return lfs.currentdir() .. "/" .. path
+end
+
 local function quote(s) return "'" .. tostring(s):gsub("'", "'\\''") .. "'" end
 local function mkdir(path) lfs.mkdir(path) end
 local function status_code(ok, why, code)
@@ -292,6 +311,7 @@ local function introduce_escape(s,marker)
 end
 
 function M.render(o)
+  o.source=in_output_dir(o.source); o.output=in_output_dir(o.output)
   local source=dedent(read(o.source,true))
   source=introduce_escape(source,o.escape_char)
   local tex="\\providecommand\\ansitermstrike[1]{#1}\n"
@@ -301,6 +321,8 @@ function M.render(o)
 end
 
 function M.run(o)
+  o.source=in_output_dir(o.source); o.output=in_output_dir(o.output)
+  o.cache_dir=in_output_dir(o.cache_dir)
   mkdir(o.cache_dir)
   local script=dedent(read(o.source,true))
   local key=md5.sumhexa(table.concat({"3",script,o.shell,o.cwd,tostring(o.sandbox),tostring(o.show_input),o.prompt},"\0"))
@@ -319,7 +341,7 @@ function M.run(o)
     write(runnable,script,true)
     local tracing=o.show_input and "PS4="..quote(trace_marker).." " or ""
     local option=o.show_input and " -x" or ""
-    local command="cd "..quote(work).." && "..tracing..quote(o.shell)..option.." "..quote(lfs.currentdir().."/"..runnable).." >"..quote(lfs.currentdir().."/"..raw).." 2>&1"
+    local command="cd "..quote(work).." && "..tracing..quote(o.shell)..option.." "..quote(absolute(runnable)).." >"..quote(absolute(raw)).." 2>&1"
     status=status_code(os.execute(command)); output=read(raw,true); os.remove(raw)
     os.remove(runnable)
     if o.sandbox then erase_tree(work) end
