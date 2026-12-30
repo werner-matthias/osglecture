@@ -156,6 +156,23 @@ The package provides two environments and needs Lua\LaTeX.}
   {\ldeen{Bei \code{false} wird nur die Ausgabe gezeigt.}{If \code{false},  only the output is displayed.}}
   \keyval{prompt}{\ldeen{Prompt}{prompt}\xo}\Default*{\code{\textdollar\textasciitilde}}
   \keyval{escape-char}{\ldeen{Zeichen für ESC}{escape character}}\Default*{\S}
+  \keyval{escapeinside}{\ldeen{zwei Zeichen}{two characters}}\Default{}
+  {\ldeen{Text zwischen dem ersten und dem zweiten Zeichen ist \TeX-Code und
+  wird unverändert gesetzt, etwa \code{escapeinside=@@} und
+  \code{@\textbackslash textbf\{x\}@} (wie bei \pkg{minted} und
+  \pkg{listings}). Ein solcher Abschnitt endet in derselben Zeile und
+  übernimmt die ANSI-Formatierung nicht. In \env{ansitermexec} gilt das nur
+  für das Skript: Der Abschnitt wird vor der Ausführung entfernt und
+  erscheint in der angezeigten Eingabezeile. Die Ausgabe des Programms wird
+  nie als \TeX\ gelesen, auch wenn sie die Zeichen enthält.}{Text between
+  the first and the second character is \TeX\ code and is typeset
+  unchanged, e.g.\ \code{escapeinside=@@} and
+  \code{@\textbackslash textbf\{x\}@} (as in \pkg{minted} and
+  \pkg{listings}). Such a segment ends on the same line and does not take on
+  the ANSI formatting. In \env{ansitermexec} this applies to the script
+  only: the segment is removed before execution and appears in the
+  displayed input line. The program's output is never read as \TeX, even
+  if it contains the characters.}}
   \keyval{lines}{\ldeen{Zeilenbereich}{line range}}\Default{-}
   {\ldeen{Auswahl der Zeilen, die dargestellt werden.}{Range of lines to display.}}
 
@@ -196,12 +213,30 @@ The package provides two environments and needs Lua\LaTeX.}
 \tl_new:N \l__ansiterm_lines_tl
 \tl_new:N \l__ansiterm_prompt_tl
 \tl_new:N \l__ansiterm_escape_char_tl
+\tl_new:N \l__ansiterm_escapeinside_tl
 \bool_new:N \l__ansiterm_sandbox_bool
 \bool_new:N \l__ansiterm_show_input_bool
 \bool_new:N \l__ansiterm_ellipsis_bool
 \bool_new:N \l__ansiterm_fail_bool
 \int_new:N \g__ansiterm_exec_int
 
+% \ldeen{\code{escapeinside} braucht genau zwei Zeichen, das öffnende und
+% das schließende; leer schaltet den Mechanismus ab.}{\code{escapeinside}
+% takes exactly two characters, the opening and the closing one; empty
+% switches the mechanism off.}
+\msg_new:nnn { ansiterm } { escapeinside-two-chars }
+  { escapeinside~needs~exactly~two~characters~(got~'#1');~ignored. }
+\cs_new_protected:Npn \__ansiterm_set_escapeinside:n #1
+  {
+    \str_set:Nn \l_tmpa_str {#1}
+    \int_compare:nNnTF { \str_count:N \l_tmpa_str } = { 2 }
+      { \tl_set:Nn \l__ansiterm_escapeinside_tl {#1} }
+      {
+        \tl_clear:N \l__ansiterm_escapeinside_tl
+        \str_if_empty:NF \l_tmpa_str
+          { \msg_error:nnn { ansiterm } { escapeinside-two-chars } {#1} }
+      }
+  }
 \keys_define:nn { ansiterm }
   {
     title .tl_set:N = \l__ansiterm_title_tl,
@@ -214,6 +249,7 @@ The package provides two environments and needs Lua\LaTeX.}
     show-input .bool_set:N = \l__ansiterm_show_input_bool,
     prompt .tl_set:N = \l__ansiterm_prompt_tl,
     escape-char .tl_set:N = \l__ansiterm_escape_char_tl,
+    escapeinside .code:n = \__ansiterm_set_escapeinside:n {#1},
     lines .tl_set:N = \l__ansiterm_lines_tl,
     ellipsis .bool_set:N = \l__ansiterm_ellipsis_bool,
     fail-on-error .bool_set:N = \l__ansiterm_fail_bool,
@@ -221,7 +257,7 @@ The package provides two environments and needs Lua\LaTeX.}
 \keys_set:nn { ansiterm }
   {
     title=Terminal, fontsize=\small, shell=/bin/sh, cwd=., cache=true,
-    sandbox=true, show-input=true, prompt={$~}, escape-char={§},
+    sandbox=true, show-input=true, prompt={$~}, escape-char={§}, escapeinside={},
     lines={1-}, ellipsis=true,
     fail-on-error=true
   }
@@ -288,7 +324,8 @@ The package provides two environments and needs Lua\LaTeX.}
           ansiterm.render {
             source = "\luaescapestring{#1}",
             output = "\luaescapestring{#1.tex}",
-            escape_char = "\luaescapestring{\l__ansiterm_escape_char_tl}"
+            escape_char = "\luaescapestring{\l__ansiterm_escape_char_tl}",
+            escapeinside = "\luaescapestring{\l__ansiterm_escapeinside_tl}"
           }
         }
       }
@@ -345,7 +382,8 @@ The package provides two environments and needs Lua\LaTeX.}
             show_input = \bool_if:NTF \l__ansiterm_show_input_bool {true}{false},
             prompt = "\luaescapestring{\l__ansiterm_prompt_tl}",
             lines = "\luaescapestring{\l__ansiterm_lines_tl}",
-            ellipsis = \bool_if:NTF \l__ansiterm_ellipsis_bool {true}{false}
+            ellipsis = \bool_if:NTF \l__ansiterm_ellipsis_bool {true}{false},
+            escapeinside = "\luaescapestring{\l__ansiterm_escapeinside_tl}"
           }
         }
       }

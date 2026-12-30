@@ -1,0 +1,21 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+(escapeinside.ansiterm-1.txt.tex
+LaTeX Font Info:    Font shape `TU/lmtt/bx/n' in size <9> not available
+(Font)              Font shape `TU/lmtt/b/n' tried instead on input line ....
+RAW-STATIC
+)
+STATIC-DONE
+(escapeinside.ansiterm-2.sh.tex
+RAW-INPUT
+)
+output-escaped=yes
+input-raw=yes
+EXEC-DONE
+! Package ansiterm Error: escapeinside needs exactly two characters (got '@'); ignored.
+Type <return> to continue.
+ ...                                              
+l. ...\keys_set:nn{ansiterm}{escapeinside=@}
+LaTeX does not know anything more about this error, sorry.
+Try typing <return> to proceed.
+If that doesn't work, type X <return> to quit.

@@ -150,7 +150,39 @@ local function tex_escape(s)
     ['_']='\\_',['~']='\\textasciitilde{}',[' ']='\\ '}
   return map[s] or s
 end
-local function styled(text,state)
+-- \textit{escapeinside}: text between the two delimiter characters is TeX
+-- code and goes into the generated file unchanged.  Before ANSI parsing each
+-- such segment is replaced by one placeholder character from a private-use
+-- plane, so line handling, ESC sequences and styling never touch the code.
+-- styled() substitutes placeholders only where allow\_raw is set: in the
+-- static body and in echoed input lines, which the author wrote, never in
+-- program output.
+local raw_base=0xF0000
+local raw_segments={}
+
+local function escape_delimiters(spec)
+  if not spec or spec=="" then return nil end
+  local chars={}
+  for _,c in utf8.codes(spec) do chars[#chars+1]=utf8.char(c) end
+  if #chars~=2 then return nil end
+  return chars[1],chars[2]
+end
+
+-- keep=true: replace each segment by its placeholder; keep=false: drop it
+-- (the script that is actually executed).  A segment never spans a line
+-- end, so both results keep the line structure of the input.
+local function take_escapes(s,spec,keep)
+  local open,close=escape_delimiters(spec)
+  if not open then return s end
+  local pattern=open:gsub("%p","%%%0").."([^\n]-)"..close:gsub("%p","%%%0")
+  return (s:gsub(pattern,function(code)
+    if not keep then return "" end
+    raw_segments[#raw_segments+1]=code
+    return utf8.char(raw_base+#raw_segments)
+  end))
+end
+
+local function styled(text,state,allow_raw)
   if text=="" then return "" end
   local fg,bg=state.fg,state.bg
   if state.inverse then fg,bg=bg or {248,248,248},fg or {30,30,30} end
@@ -162,6 +194,10 @@ local function styled(text,state)
       x=""
     elseif codepoint==9 then x=string.rep("\\ ",4)
     elseif codepoint<32 or codepoint==127 then x=""
+    elseif allow_raw and codepoint>raw_base
+        and codepoint<=raw_base+#raw_segments then
+      out[#out+1]=raw_segments[codepoint-raw_base]
+      x=""
     else x=tex_escape(state.conceal and " " or utf8.char(codepoint)) end
     if x~="" then
     if fg then x="\\textcolor[RGB]{"..colour(fg).."}{"..x.."}" end
@@ -177,10 +213,10 @@ local function styled(text,state)
   return table.concat(out)
 end
 
-local function render_ansi(s)
+local function render_ansi(s,allow_raw)
   local result,state,pos={}, {},1
   local function emit(last)
-    if last>=pos then result[#result+1]=styled(s:sub(pos,last),state) end
+    if last>=pos then result[#result+1]=styled(s:sub(pos,last),state,allow_raw) end
   end
   while pos<=#s do
     local esc=s:find("\27",pos,true)
@@ -235,11 +271,18 @@ local trace_marker="__ANSITERM_INPUT_2A2F0B__"
 -- Shell tracing writes a uniquely marked command immediately before that
 -- command's output.  Converting the merged stream preserves this order and,
 -- unlike echoing the saved source, also handles compound shell constructs.
-local function transcript_records(s,script,prompt)
-  local source={}
+-- script is what ran, shown is the same text with escapeinside
+-- placeholders (line for line); the echo takes the shown line.
+local function transcript_records(s,script,shown,prompt)
+  local source,shown_lines={},{}
+  for line in (shown:gsub("\n$","").."\n"):gmatch("(.-)\n") do
+    shown_lines[#shown_lines+1]=line
+  end
+  local n=0
   for line in (script:gsub("\n$","").."\n"):gmatch("(.-)\n") do
+    n=n+1
     if line:find("%S") and not line:match("^%s*#") then
-      source[#source+1]=line
+      source[#source+1]=shown_lines[n] or line
     end
   end
   local records,next_source={},1
@@ -286,7 +329,7 @@ local function emit_runs(records)
     while i<=#records and records[i].kind==kind do
       buf[#buf+1]=records[i].text; i=i+1
     end
-    local body=render_ansi(table.concat(buf,"\n")).."\\par\n"
+    local body=render_ansi(table.concat(buf,"\n"),kind=="input").."\\par\n"
     if macro[kind] then out[#out+1]=macro[kind].."{%\n"..body.."}\n"
     else out[#out+1]=body end
   end
@@ -312,11 +355,13 @@ end
 
 function M.render(o)
   o.source=in_output_dir(o.source); o.output=in_output_dir(o.output)
+  raw_segments={}
   local source=dedent(read(o.source,true))
+  source=take_escapes(source,o.escapeinside,true)
   source=introduce_escape(source,o.escape_char)
   local tex="\\providecommand\\ansitermstrike[1]{#1}\n"
     .."\\raggedright\\sloppy\\obeylines\\parindent=0pt\n"
-    ..render_ansi(normalise_controls(source)).."\\par\n"
+    ..render_ansi(normalise_controls(source),true).."\\par\n"
   write(o.output,tex)
 end
 
@@ -324,7 +369,10 @@ function M.run(o)
   o.source=in_output_dir(o.source); o.output=in_output_dir(o.output)
   o.cache_dir=in_output_dir(o.cache_dir)
   mkdir(o.cache_dir)
-  local script=dedent(read(o.source,true))
+  raw_segments={}
+  local written=dedent(read(o.source,true))
+  local script=take_escapes(written,o.escapeinside,false)
+  local shown=take_escapes(written,o.escapeinside,true)
   local key=md5.sumhexa(table.concat({"3",script,o.shell,o.cwd,tostring(o.sandbox),tostring(o.show_input),o.prompt},"\0"))
   local cached=o.cache_dir.."/"..key..".out"
   local meta=o.cache_dir.."/"..key..".status"
@@ -348,7 +396,7 @@ function M.run(o)
     if o.cache~="false" then write(cached,output,true); write(meta,tostring(status)) end
   end
   local records
-  if o.show_input then records=transcript_records(output,script,o.prompt)
+  if o.show_input then records=transcript_records(output,script,shown,o.prompt)
   else records=lines_of(normalise_controls(output),"output") end
   records=select_records(records,o.lines,o.ellipsis)
   local tex="\\providecommand\\ansitermstrike[1]{#1}\n"
