@@ -7,7 +7,7 @@ typesetfiles = typesetfiles or (
 )
 stdengine = "luatex"
 checkengines = { "luatex" }
-tdsroot = tdsroot or "luatex"
+tdsroot = tdsroot or "lualatex"
 typesetexe = "lualatex"
 typesetopts = "-interaction=nonstopmode -shell-escape --synctex=10"
 maxruns = 3

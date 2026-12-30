@@ -220,12 +220,15 @@ local external_dependencies = {
 -- tree: CTAN/TL categorise by minimal engine requirement, not by best
 -- use, so a package that only improves under LuaTeX (:first_quarter_moon:)
 -- is placed exactly like one that requires it outright
--- (development-docs/CTAN-SPLIT.md, Abschnitt 6). A Perl script has no
+-- (development-docs/CTAN-SPLIT.md, Abschnitt 6). The tex/ subtree is "lualatex",
+-- as TeX Live installs these packages: kpathsea searches tex/lualatex in
+-- every tree before tex/luatex, so a personal installation under any other
+-- subtree would be shadowed by the distribution copy. A Perl script has no
 -- tex/ tree at all; its own build.lua places it under scripts/ via
 -- `tdsdirs` directly.
 local TDSROOT = {
-  [':full_moon:']          = "luatex",
-  [':first_quarter_moon:'] = "luatex",
+  [':full_moon:']          = "lualatex",
+  [':first_quarter_moon:'] = "lualatex",
   [':new_moon:']           = "latex",
 }
 
@@ -248,7 +251,7 @@ local function ctanpath_for(entry)
   local pkg = entry.ctanpkg or entry.name
   if entry.lua == ':white_circle:' then
     return "/support/" .. pkg
-  elseif tdsroot_for(entry) == "luatex" then
+  elseif tdsroot_for(entry) == "lualatex" then
     return "/macros/luatex/latex/" .. pkg
   else
     return "/macros/latex/contrib/" .. pkg

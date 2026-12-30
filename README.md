@@ -87,14 +87,19 @@ The `TL ...` columns are read from the expectations in the workflow above;
 <!-- END MODULE VERSIONS -->
 
 ## Installation
-
+There are several ways to install the packages of the collection.
 ### Installation from TeX Live
+The packages are at TeX Live (and thus at MacTeX). The easiest way, especially if you don't want
+the whole collection but single packages, is to install them from TeX Live, e.g.,
+```sh
+tlmgr install osglecture langselect tagpax
+````
 
-Once the packages are available for your TeX Live release, you can install
-them with `tlmgr`. Until then, use one of the methods below.
+> [!Info]
+> Please note, that the packages in this repository are usually more up-to-date
+> than the versions from CTAN (and thus, TeX Live).
 
 ### Installation from the repository
-
 Clone the repository and run the following commands from its root.
 
 ```sh
@@ -102,7 +107,13 @@ l3build check  # optional
 l3build install --full
 ```
 
-The `install` command installs into your personal TeX tree (`TEXMFHOME`).
+The `install` command installs into your personal TeX tree (`TEXMFHOME`),
+below `tex/lualatex/` like TeX Live. That subtree matters: kpathsea searches
+`tex/lualatex` in every tree before `tex/luatex`, so a personal copy under
+another subtree would be shadowed by the release that TeX Live ships. If you
+installed an earlier development version, remove its leftovers under
+`TEXMFHOME/tex/luatex/`. To see which copy LuaLaTeX uses, run
+`kpsewhich -engine=luahbtex -progname=lualatex osglecture.cls`.
 
 To build a TDS archive of the complete collection instead, run
 `l3build tdscollection` from the repository root. It builds the documentation
@@ -119,7 +130,7 @@ installation, use `TEXMFLOCAL` and refresh that tree's filename database with
 
 ### Rebuilding from the TDS sources
 
-To rebuild from the TDS archive, copy `source/luatex/osglecture/` to a
+To rebuild from the TDS archive, copy `source/lualatex/osglecture/` to a
 writable directory. Run `l3build check` there to test the collection and
 `l3build install --full` to build and install it. To select a different
 destination, pass `--texmfhome=/path/to/texmf` and make sure your TeX

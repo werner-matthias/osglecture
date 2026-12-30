@@ -397,9 +397,9 @@ local function build_file_problems(unit)
       end
       local tdsroot = build:match('\ntdsroot%s*=%s*"([^"]*)"')
       local wanted = packages.tdsroot_for(entry)
-      if wanted and (tdsroot or "luatex") ~= wanted then
+      if wanted and (tdsroot or "lualatex") ~= wanted then
         table.insert(list, entry.name .. "/build.lua: tdsroot is '"
-          .. (tdsroot or "luatex") .. "', the register's Lua marker says '"
+          .. (tdsroot or "lualatex") .. "', the register's Lua marker says '"
           .. wanted .. "'")
       end
     end
