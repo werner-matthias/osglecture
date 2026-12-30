@@ -680,6 +680,10 @@ function M.build_link(o)
       local f = io.open(o.path, "rb")
       local content = f and f:read("*a") or ""
       if f then f:close() end
+      -- Line ends are normalized to LF: a checkout with CRLF (Windows,
+      -- core.autocrlf) would otherwise put %0D into every line of the
+      -- editor link, and the link would differ between platforms.
+      content = content:gsub("\r\n", "\n"):gsub("\r", "\n")
       url = M.replace_once(url, "{CODE}", M.percent_encode(content))
     end
     url = fill(url, values)

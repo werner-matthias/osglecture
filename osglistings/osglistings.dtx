@@ -201,12 +201,14 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
   Editor-Link aus dem Sprachregister ab: aus @2, falls für die Sprache
   hinterlegt und die Quelle ein Gist ist (Vorlage typischerweise mit
   @3 statt @4), sonst aus @5. Der Platzhalter @4 wird durch den
-  URL-codierten Quelltext ersetzt, @3 durch die Gist-ID.}
+  URL-codierten Quelltext ersetzt, mit Zeilenenden einheitlich als LF
+  (auch bei einem Checkout mit CRLF), @3 durch die Gist-ID.}
   {When @1 is not set, the package automatically derives an editor link
   from the language registry: from @2, if declared for the language and
   the source is a gist (template typically using @3 instead of @4), else
   from @5. The @4 placeholder is replaced with the URL-encoded source,
-  @3 with the gist id.}
+  with line ends uniformly as LF (even in a checkout with CRLF), @3 with
+  the gist id.}
   {\code{link}}{\code{editor-url-gist}}{\code{\{GIST\_ID\}}}
   {\code{\{CODE\}}}{\code{editor-url}}
 

@@ -6,10 +6,15 @@
 \directlua{
   lfs.mkdir("checkout")
   lfs.mkdir("checkout/010")
-  local f = io.open("checkout/010/hello.rs", "w")
+  % Binary mode, so the files have LF line ends on every platform; the
+  % CRLF variant below is written explicitly.
+  local f = io.open("checkout/010/hello.rs", "wb")
   f:write('fn main() {\string\n    println!("hi");\string\n}\string\n')
   f:close()
-  f = io.open("checkout/010/run.sh", "w")
+  f = io.open("checkout/010/crlf.rs", "wb")
+  f:write('fn main() {\string\r\string\n    println!("hi");\string\r\string\n}\string\r\string\n')
+  f:close()
+  f = io.open("checkout/010/run.sh", "wb")
   f:write("echo hi\string\n")
   f:close()
 }
@@ -40,6 +45,14 @@
 \TYPE{gitlab-short=\gosglistingsbuiltlink}
 \TYPE{gitlab-view=\gosglistingsresolvedviewurl}
 \TYPE{gitlab-raw=\gosglistingsresolvedrawurl}
+
+% The same code with CRLF line ends (a Windows checkout with
+% core.autocrlf): the embedded code is normalized to LF, so the link is
+% identical to gitlab-short.
+\OMIT
+\osglistinginput[style=editor]{rust}{repo:aup/010/crlf.rs}
+\TIMO
+\TYPE{crlf-short=\gosglistingsbuiltlink}
 
 % Too long for the limit: the fallback, by default the repository view.
 \OMIT
