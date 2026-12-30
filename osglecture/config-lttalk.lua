@@ -4,6 +4,8 @@ includetests = {
   "adapter-ltx-talk-frame-options",
   "adapter-ltx-talk-frame-anchors",
   "twocolumns-verbatim-ltx-talk",
+  "lecturemode-verbatim-ltx-talk",
+  "lttalk-ignore-non-frame-star",
   "core-ltx-talk",
   "core-ltx-talk-handout",
 }

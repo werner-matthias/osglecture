@@ -1,0 +1,25 @@
+\input regression-test
+\DocumentMetadata{}
+\documentclass[standalone,doctype=slides,profile=ltx-talk]{osglecture}
+\usepackage{fancyvrb}
+\begin{document}
+\START
+% lecturemode* in an ltx-talk frame* with overlays, inside twocolumns: the
+% frame body is re-read per slide and lecturemode* collects from that.
+\begin{frame*}
+  \frametitle{Mode branches with verbatim}
+  \begin{twocolumns}
+    \begin{lecturemode*}<presentation>
+      \verb|a#b| \typeout{PRESENTATION-SLIDE-\arabic{slide}}
+      \begin{Verbatim}
+x % y {
+      \end{Verbatim}
+    \lecturemodeelse
+      \typeout{MUST-NOT-APPEAR} \verb|{|
+    \end{lecturemode*}
+  \nextcolumn
+    \only<2>{second} \typeout{RIGHT-SLIDE-\arabic{slide}}
+  \end{twocolumns}
+\end{frame*}
+\END
+\end{document}

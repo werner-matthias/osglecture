@@ -1,0 +1,21 @@
+\input regression-test
+\DocumentMetadata{}
+\documentclass[standalone,doctype=slides,profile=ltx-talk]{osglecture}
+% osglecture loads osgmodes before ltx-talk defines frame*; the keep list
+% for ignorenonframetext must still contain frame*.
+\usepackage[ignorenonframetext]{osgmodes-lttalk}
+\begin{document}
+\START
+\lecture{Probe}{lec-probe}
+Text outside frames \TYPE{MUST-NOT-APPEAR}
+\begin{frame}
+  \TYPE{FRAME-KEPT}
+\end{frame}
+\begin{frame*}
+  \TYPE{FRAME-STAR-KEPT} \verb|x#y|
+\end{frame*}
+\begin{frame}
+  \TYPE{FRAME-AFTER-STAR-KEPT}
+\end{frame}
+\END
+\end{document}

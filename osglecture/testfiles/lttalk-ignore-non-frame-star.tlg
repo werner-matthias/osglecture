@@ -1,0 +1,16 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+FRAME-KEPT
+[1]
+FRAME-STAR-KEPT
+[2
+]
+FRAME-AFTER-STAR-KEPT
+[3
+]
+LaTeX Font Info:    Trying to load font information for TU+lmr-base on input line ....
+(../tulmr-base.fd
+File: tulmr-base.fd ....-..-.. v... LaTeX font definitions for Latin Modern in base mode
+) [4] (lttalk-ignore-non-frame-star.aux)
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+LaTeX Warning: Temporary extra page added at the end. Rerun to get it removed.
