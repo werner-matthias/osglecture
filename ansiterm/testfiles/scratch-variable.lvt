@@ -1,0 +1,21 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage{ansiterm}
+% Other code may use \l_tmpa_tl between the beginning and the end of the
+% environment (ltx-talk's overlay evaluation does); the transcript file
+% name must survive that.
+\ExplSyntaxOn
+\AddToHook{env/VerbatimOut/after}{ \tl_set:Nn \l_tmpa_tl { all } }
+\ExplSyntaxOff
+\begin{document}
+\START
+\begin{ansiterm}[]
+plain text
+\end{ansiterm}
+\TYPE{TERM-DONE}
+\begin{ansitermexec}[cache=false]
+echo hi
+\end{ansitermexec}
+\TYPE{EXEC-DONE}
+\END
+\end{document}
