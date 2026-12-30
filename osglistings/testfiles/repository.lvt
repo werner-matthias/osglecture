@@ -3,11 +3,11 @@
 \usepackage{osglistings}
 % A local checkout of the declared repositories, written by the test itself
 % so that no network access is needed: every file below exists locally.
+% Binary mode, so the files have LF line ends on every platform; the CRLF
+% variant crlf.rs is written explicitly.
 \directlua{
   lfs.mkdir("checkout")
   lfs.mkdir("checkout/010")
-  % Binary mode, so the files have LF line ends on every platform; the
-  % CRLF variant below is written explicitly.
   local f = io.open("checkout/010/hello.rs", "wb")
   f:write('fn main() {\string\n    println!("hi");\string\n}\string\n')
   f:close()
