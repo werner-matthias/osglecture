@@ -1,2 +1,3 @@
 - fix: different paths for ansitermexec
 - fix: lost filename
+- add: TeX escape

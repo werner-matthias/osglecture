@@ -1,0 +1,47 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage[mode=script]{osgmodes}
+\usepackage{fancyvrb}
+\DeclareModeBehaviorClass{presentation}
+\DeclareModeBehaviorClass{longform}
+\AssignLectureModeBehavior{slides,handout}{presentation}
+\AssignLectureModeBehavior{script,article}{longform}
+\begin{document}
+\START
+% True branch with verbatim material; the false branch is never tokenized,
+% so even unbalanced braces and a comment character there do no harm.
+\begin{lecturemode*}<longform>
+  \verb|a#b%c| \typeout{LONGFORM-TRUE}
+  \begin{Verbatim}
+x % y {
+  \end{Verbatim}
+\lecturemodeelse
+  \verb|}| { % \typeout{MUST-NOT-APPEAR}
+\end{lecturemode*}
+% False branch selected.
+\begin{lecturemode*}<presentation>
+  \typeout{MUST-NOT-APPEAR} \verb|{|
+\lecturemodeelse
+  \verb|$x$| \typeout{PRESENTATION-FALSE}
+\end{lecturemode*}
+% Without \lecturemodeelse and a false expression: nothing.
+\begin{lecturemode*}<presentation>
+  \typeout{MUST-NOT-APPEAR}
+\end{lecturemode*}
+\typeout{AFTER-EMPTY}
+% Without a mode specification: always the first part.
+\begin{lecturemode*}
+  \typeout{NO-SPEC}
+\end{lecturemode*}
+% Two \lecturemodeelse: warning, the text after the second is dropped.
+\begin{lecturemode*}<longform>
+  \typeout{TWICE-TRUE}
+\lecturemodeelse
+  \typeout{MUST-NOT-APPEAR}
+\lecturemodeelse
+  \typeout{MUST-NOT-APPEAR}
+\end{lecturemode*}
+% \lecturemodeelse outside the environment is an error.
+\lecturemodeelse
+\END
+\end{document}

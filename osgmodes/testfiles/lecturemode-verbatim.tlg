@@ -1,0 +1,15 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+LONGFORM-TRUE
+PRESENTATION-FALSE
+AFTER-EMPTY
+NO-SPEC
+Package osglecture_modes Warning: lecturemode* takes one \lecturemodeelse; the text after a second one is dropped.
+TWICE-TRUE
+! Package osglecture_modes Error: \lecturemodeelse is only allowed in lecturemode*.
+Type <return> to continue.
+ ...                                              
+l. ...\lecturemodeelse
+LaTeX does not know anything more about this error, sorry.
+Try typing <return> to proceed.
+If that doesn't work, type X <return> to quit.

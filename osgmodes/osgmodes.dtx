@@ -274,6 +274,31 @@ true. Without a specification the content is always printed.}
 \ldeen{Führt den zweiten Parameter nur bei falscher Abfrage aus.}
 {Executes the second argument only if the query is false.}
 \end{commands}
+\begin{environments}
+\environment{lecturemode*}[\modearg{expression}]
+\ldeen{wie \cs{lecturemode}, für Inhalt mit Verbatim-Material (\cs{verb},
+\env{verbatim}, \env{minted}, Terminalumgebungen). Steht im Rumpf
+\cs{lecturemodeelse}, gilt der Teil davor bei wahrem, der Teil danach bei
+falschem Ausdruck, wie bei \cs{IfLectureModeTF}. Der Rumpf wird wörtlich
+gesammelt und nur der gewählte Teil gelesen. Die Umgebung steht deshalb
+außerhalb von Argumenten, also nicht in einem \env{frame} ohne Stern; Text
+in derselben Quellzeile nach dem Umgebungsbeginn geht verloren.}{like
+\cs{lecturemode}, for content with verbatim material (\cs{verb},
+\env{verbatim}, \env{minted}, terminal environments). If the body
+contains \cs{lecturemodeelse}, the part before it applies when the
+expression is true and the part after it when it is false, as with
+\cs{IfLectureModeTF}. The body is collected literally and only the
+selected part is read. The environment therefore stands outside
+arguments, so not in a \env{frame} without star; text on the same source
+line after the start of the environment is lost.}
+\end{environments}
+\begin{example}[code-only,gobble=0]
+\begin{lecturemode*}<presentation>
+  \verb|cargo run|
+\lecturemodeelse
+  Mit \verb|cargo run| wird das Programm übersetzt und gestartet.
+\end{lecturemode*}
+\end{example}
 
 \ldeen{
 Diese Abfragen akzeptieren einen Modusnamen oder mehrere Namen, getrennt
@@ -1621,6 +1646,64 @@ the full profile and target configuration.
       { \osglecture_modes_if_active:nT {#1} {#2} }
   }
 
+% \ldeen{\env{lecturemode*} ist die Form von \cs{lecturemode} und
+% \cs{IfLectureModeTF} für Inhalt mit Verbatim-Material. Der Rumpf wird mit
+% dem Argumenttyp \code{c} wörtlich gesammelt, an \cs{lecturemodeelse}
+% geteilt, und nur der gewählte Teil wird mit den dann gültigen
+% Kategoriecodes neu gelesen; der andere wird verworfen, ohne je
+% tokenisiert zu werden. Weil der Rumpf immer gesammelt wird, verhält sich
+% die Umgebung in jedem Modus gleich: Sie steht außerhalb von Argumenten,
+% also nicht in einem \env{frame} ohne Stern.}{\env{lecturemode*} is the
+% form of \cs{lecturemode} and \cs{IfLectureModeTF} for content with
+% verbatim material. The body is collected literally with the \code{c}
+% argument type, split at \cs{lecturemodeelse}, and only the selected part
+% is re-read with the category codes then in force; the other one is
+% discarded without ever being tokenized. Since the body is always
+% collected, the environment behaves the same in every mode: it stands
+% outside arguments, so not in a \env{frame} without star.}
+\seq_new:N \l__osglecture_modes_branch_seq
+\tl_new:N \l__osglecture_modes_branch_tl
+\msg_new:nnn { osglecture_modes } { lecturemode-else-twice }
+  {
+    lecturemode*~takes~one~\iow_char:N\\lecturemodeelse;~the~text~after~a~
+    second~one~is~dropped.
+  }
+\msg_new:nnn { osglecture_modes } { lecturemodeelse-outside }
+  { \iow_char:N\\lecturemodeelse~is~only~allowed~in~lecturemode*. }
+\cs_new_protected:Npn \lecturemodeelse
+  { \msg_error:nn { osglecture_modes } { lecturemodeelse-outside } }
+\cs_new_protected:Npn \__osglecture_modes_retokenize:n #1
+  {
+    \group_begin:
+      \cs_set:Npn \obeyedline { ^^J }
+      \use:e
+        {
+          \group_end:
+          \tl_retokenize:n {#1}
+        }
+  }
+\cs_new_protected:Npn \__osglecture_modes_branch:n #1
+  {
+    \int_compare:nNnT { \seq_count:N \l__osglecture_modes_branch_seq } > { 2 }
+      { \msg_warning:nn { osglecture_modes } { lecturemode-else-twice } }
+    \tl_set:Ne \l__osglecture_modes_branch_tl
+      { \seq_item:Nn \l__osglecture_modes_branch_seq {#1} }
+    \exp_args:NV \__osglecture_modes_retokenize:n \l__osglecture_modes_branch_tl
+  }
+\NewDocumentEnvironment { lecturemode* } { d<> c }
+  {
+    \regex_split:nnN { \\lecturemodeelse } {#2}
+      \l__osglecture_modes_branch_seq
+    \IfNoValueTF {#1}
+      { \__osglecture_modes_branch:n { 1 } }
+      {
+        \osglecture_modes_if_active:nTF {#1}
+          { \__osglecture_modes_branch:n { 1 } }
+          { \__osglecture_modes_branch:n { 2 } }
+      }
+  }
+  { }
+
 % \ldeen{Die modusabhängige Befehlsauswahl beruht bewusst auf
 % Implementationsbefehlen. Die gewählte Implementierung liest den
 % ursprünglichen Argumentstrom selbst, sodass beliebige Befehlssignaturen
@@ -2472,6 +2555,27 @@ the full profile and target configuration.
   { \osglecture_modes_declare_keep_environment:nn { frame } { } }
 \cs_if_exist:cT { frame* }
   { \osglecture_modes_declare_keep_environment:nn { frame* } { } }
+% \ldeen{Lädt eine Klasse \pkg*{osgmodes} vor ihrer Frame-Basis (so
+% \cls*{osglecture} vor \cls*{ltx-talk}), gibt es \env{frame} und
+% \env{frame*} hier noch nicht. Die Registrierung wird dann zu
+% Dokumentbeginn nachgeholt; ohne sie verwürfe
+% \code{ignorenonframetext} jeden \env{frame*} als Text außerhalb von
+% Frames.}{If a class loads \pkg*{osgmodes} before its frame base (as
+% \cls*{osglecture} does before \cls*{ltx-talk}), \env{frame} and
+% \env{frame*} do not exist yet at this point. Registration is then
+% made up for at the beginning of the document; without it,
+% \code{ignorenonframetext} would discard every \env{frame*} as text
+% outside frames.}
+\cs_new_protected:Npn \__osglecture_modes_keep_frame_env:n #1
+  {
+    \cs_if_exist:cT {#1}
+      { \osglecture_modes_declare_keep_environment:nn {#1} { } }
+  }
+\hook_gput_code:nnn { begindocument / before } { osgmodes }
+  {
+    \clist_map_function:nN { frame , frame* }
+      \__osglecture_modes_keep_frame_env:n
+  }
 
 % \ldeen{Eine ohne \code{mode=} deklarierte Ausnahme gilt als Baseline:
 % Sie erweitert die native Positivliste immer, deshalb erzwingt sie hier
