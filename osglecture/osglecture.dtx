@@ -948,6 +948,43 @@ argument; use \env{frame*} there.}
       {\tl_set:Nn \l__osglecture_target_profile_class_tl {longform}}
   }
 
+% \ldeen*{Projektdateien wie \file{projectconfig.tex}, Modusdateien
+% (@1) und Präambelfragmente (@2) sind gewöhnliche \LaTeX-Dateien ihrer
+% Autoren. Die Klasse läuft aber noch mit expl3-Katcodes, unter denen
+% Leerzeichen und Zeilenenden verschwinden, die Tilde ein Leerzeichen ist und
+% @3 ein Buchstabe. Gelesen werden sie deshalb mit den Katcodes des
+% Dokuments; ein @4 oder @5 in einer solchen Datei endet mit ihr. Der
+% Wechsel geschieht wie beim Laden der Basisklasse mit @6 und @5, nicht
+% über eine Katcode-Tabelle: Lädt die Datei ein expl3-Paket, schaltet dessen
+% Ende die expl3-Syntax ab, und nach dem Ende einer Tabelle stünden dann
+% wieder expl3-Katcodes, die das abschließende @6 der Klasse nicht mehr
+% zurücknimmt.}
+% {Project files such as \file{projectconfig.tex}, mode files (@1) and
+% preamble fragments (@2) are ordinary \LaTeX\ files written by their
+% authors. The class, however, is still running under expl3 catcodes, under
+% which spaces and line ends vanish, the tilde is a space and @3 is a
+% letter. They are therefore read with the document's catcodes; a @4 or @5
+% in such a file ends with it. The switch uses @6 and @5, as when loading
+% the base class, not a catcode table: if the file loads an expl3 package,
+% that package's end switches expl3 syntax off, and after the end of a
+% table expl3 catcodes would be back in force that the class's closing @6
+% no longer undoes.}
+% {\option{mode-setup-file}}{\cs{IncludeOsgLecturePreamble}}{\code{@}}
+% {\cs{makeatletter}}{\cs{ExplSyntaxOn}}{\cs{ExplSyntaxOff}}
+\cs_new_protected:Npn \__osglecture_user_file_input:n #1
+  {
+    \exp_args:Nf \__osglecture_user_file_input:nn
+      { \char_value_catcode:n { `\@ } } {#1}
+  }
+\cs_generate_variant:Nn \__osglecture_user_file_input:n { V }
+\cs_new_protected:Npn \__osglecture_user_file_input:nn #1#2
+  {
+    \ExplSyntaxOff
+    \makeatother
+    \file_input:n {#2}
+    \ExplSyntaxOn
+    \char_set_catcode:nn { `\@ } {#1}
+  }
 % \ldeen{Ort und Name der Projektkonfiguration stammen aus dem
 % gemeinsamen Manifest-Modul (siehe ARCHITECTURE.md Abschnitt 12): Es
 % liest \code{[project.tex]} direkt aus dem Projektmanifest, das es
@@ -1003,9 +1040,8 @@ argument; use \env{frame*} there.}
             % currently executing with expl3 catcodes, under which ordinary
             % spaces are ignored; read the external file with document
             % catcodes so its text is preserved exactly as users expect.
-            \cctab_begin:N \c_document_cctab
-              \exp_args:NV \file_input:n \l__osglecture_project_config_tl
-            \cctab_end:
+            \exp_args:NV \__osglecture_user_file_input:n
+              \l__osglecture_project_config_tl
           }
         \__osglecture_language_autoconfigure:
         \osglecture_project_restore_package_commands:
@@ -1134,14 +1170,14 @@ argument; use \env{frame*} there.}
 %   would be an error. The project file comes first so that a profile file
 %   can build on its modes.}
 \tl_if_empty:NF \g__osglecture_project_mode_setup_file_tl
-  { \exp_args:NV \file_input:n \g__osglecture_project_mode_setup_file_tl }
+  { \exp_args:NV \__osglecture_user_file_input:n \g__osglecture_project_mode_setup_file_tl }
 \tl_set:Ne \l__osglecture_mode_setup_file_tl
   {
     \osglecture_profile_value:Vn
       \l__osglecture_document_profile_tl {mode-setup-file}
   }
 \tl_if_empty:NF \l__osglecture_mode_setup_file_tl
-  { \exp_args:NV \file_input:n \l__osglecture_mode_setup_file_tl }
+  { \exp_args:NV \__osglecture_user_file_input:n \l__osglecture_mode_setup_file_tl }
 \str_case:VnF \l__osglecture_doctype_tl
   {
     {script}  { \SetLectureModes{script,article} }
@@ -2086,7 +2122,7 @@ argument; use \env{frame*} there.}
           {
             \iow_term:x
               { osglecture:~loading~preamble~fragment~'#1'~from~'\l_tmpa_tl' }
-            \exp_args:NV \file_input:n \l_tmpa_tl
+            \exp_args:NV \__osglecture_user_file_input:n \l_tmpa_tl
             \tl_set:Nn \l_tmpa_tl { found }
           }
           { \tl_clear:N \l_tmpa_tl }
@@ -2098,7 +2134,7 @@ argument; use \env{frame*} there.}
           {
             \iow_term:x
               { osglecture:~loading~installed~preamble~fragment~'#1' }
-            \exp_args:NV \file_input:n \l_tmpb_tl
+            \exp_args:NV \__osglecture_user_file_input:n \l_tmpb_tl
           }
           { \msg_error:nnn {osglecture-project}{preamble-not-found}{#1} }
       }

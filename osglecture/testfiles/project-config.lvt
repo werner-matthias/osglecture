@@ -6,10 +6,17 @@
 \title[U.~Title]{Unit Title}
 % An identical local value is compatible with project enforcement.
 \author[L.~Author]{Longform Author}
+% After the class (and its preamble fragments) the document has its catcodes.
+\def\DocumentSpaces{x y~z}
 \begin{document}
 \START
 \TYPE{project-config-loaded=\ProjectConfigLoaded}
 \TYPE{project-preamble-common=\ProjectPreambleCommon}
+\TYPE{preamble-spaces=\detokenize\expandafter{\ProjectPreambleSpaces}}
+\TYPE{preamble-at=\ProjectPreambleAt}
+\TYPE{preamble-at-catcode=\ProjectPreambleAtCatcode}
+\TYPE{mode-file-spaces=\ProjectModeSpaces}
+\TYPE{document-spaces=\detokenize\expandafter{\DocumentSpaces}}
 \TYPE{project-preamble-longform=\ProjectPreambleLongform}
 \ifdefined\ProjectPreambleProjector
   \TYPE{project-preamble-projector=loaded}

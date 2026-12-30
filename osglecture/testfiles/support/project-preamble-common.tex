@@ -1,1 +1,13 @@
 \def\ProjectPreambleCommon{loaded}
+% A fragment is read with document catcodes: spaces and the tilde keep
+% their meaning, and @ is a letter only after \makeatletter. The closing
+% \makeatother must not leak into the class code that follows.
+\def\ProjectPreambleSpaces{a b~c}
+\makeatletter
+\def\ProjectPreambleAt{\@firstofone{at-letter}}
+\makeatother
+\edef\ProjectPreambleAtCatcode{\the\catcode`\@}
+% Like loading an expl3 package: its end switches expl3 syntax off. The
+% document must still get its own catcodes after the class.
+\ExplSyntaxOn
+\ExplSyntaxOff
