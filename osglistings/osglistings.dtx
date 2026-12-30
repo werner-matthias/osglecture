@@ -139,6 +139,23 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
   an edit-link icon). The @3 style does not support breaking across a page.}
   {\code{style}}{\code{plain}}{\code{paper}}{\code{editor}}{\code{link}}
 
+\ldeen*{Das Sprachsymbol oben links wählt @1: @2 (Voreinstellung) nimmt das
+  Symbol der Sprache, @3 lässt es weg, jeder andere Wert wird selbst gesetzt.
+  Für Code, der absichtlich nicht übersetzt oder abstürzt, stellt @4 ein
+  Warnsymbol daneben (Voreinstellung eine rote Bombe, änderbar mit @5); es
+  erscheint auch bei @6.}{The language icon at the top left is chosen by
+  @1: @2 (the default) uses the language's icon, @3 omits it, any other
+  value is typeset as given. For code that deliberately fails to compile
+  or crashes, @4 puts a warning icon next to it (a red bomb by default,
+  changeable with @5); it also appears with @6.}
+  {\code{lang-icon}}{\code{auto}}{\code{none}}{\code{fail}}
+  {\code{fail-icon}}{\code{lang-icon=none}}
+
+\begin{example}[code-only]
+  \osglistinginput[style=editor, title={euclid.rs}, fail]
+    {rust}{code/euclid-fail.rs}
+\end{example}
+
 \subsection{\ldeen{Farbpalette}{Color Palette}}
 \ldeen*{Die Syntaxfarben kommen aus einer benannten Palette, aktiviert mit
   @1 bzw.\ für einen einzelnen Aufruf mit dem Schlüssel @2. Eine eigene
@@ -1021,6 +1038,9 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 \tl_new:N \l__osglistings_remotecheck_tl
 \bool_new:N \l__osglistings_remoterefresh_bool
 \tl_new:N \l__osglistings_marks_tl
+\bool_new:N \l__osglistings_fail_bool
+\tl_new:N \l__osglistings_failicon_tl
+\tl_const:Nn \c__osglistings_none_tl { none }
 \tl_new:N \l__osglistings_marksescape_tl
 
 \keys_define:nn { osglistings }
@@ -1029,6 +1049,9 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
       { \tl_set:Nx \l__osglistings_style_tl { \l_keys_choice_tl } },
     title .tl_set:N = \l__osglistings_title_tl,
     lang-icon .tl_set:N = \l__osglistings_langicon_tl,
+    fail .bool_set:N = \l__osglistings_fail_bool,
+    fail .default:n = true,
+    fail-icon .tl_set:N = \l__osglistings_failicon_tl,
     link .tl_set:N = \l__osglistings_link_tl,
     link-display .choices:nn = { titlebar, label, none, qrcode }
       { \tl_set:Nx \l__osglistings_linkdisplay_tl { \l_keys_choice_tl } },
@@ -1094,6 +1117,7 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 \keys_set:nn { osglistings }
   {
     style = plain, title = {}, lang-icon = auto, link = {},
+    fail = false, fail-icon = \textcolor{red!60!black}{\faIcon{bomb}},
     link-display = titlebar, link-fallback = view, link-max-length = 0,
     palette = {}, tag = true,
     tag-name = osglistings/code, cache = true,
@@ -1107,14 +1131,21 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 %   all three styles.}
 \cs_new_protected:Npn \__osglistings_overlay_langicon:n #1
   {
-    \tl_if_eq:NnF \l__osglistings_langicon_tl { none }
+    \bool_lazy_or:nnT
+      { ! \tl_if_eq_p:NN \l__osglistings_langicon_tl \c__osglistings_none_tl }
+      { \l__osglistings_fail_bool }
       {
         \node [anchor=north~west, inner~sep=2pt, font=\scriptsize]
           at (frame.north~west)
           {
-            \tl_if_eq:NnTF \l__osglistings_langicon_tl { auto }
-              { \__osglistings_lang_icon:n {#1} }
-              { \l__osglistings_langicon_tl }
+            \tl_if_eq:NNF \l__osglistings_langicon_tl \c__osglistings_none_tl
+              {
+                \tl_if_eq:NnTF \l__osglistings_langicon_tl { auto }
+                  { \__osglistings_lang_icon:n {#1} }
+                  { \l__osglistings_langicon_tl }
+              }
+            \bool_if:NT \l__osglistings_fail_bool
+              { \c_space_tl \l__osglistings_failicon_tl }
           };
       }
   }
@@ -1543,10 +1574,18 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 }
 
 % \subsection{\ldeen{Öffentliche Schnittstelle}{Public interface}}
+% \ldeen*{Schlüssel, die \osglistings\ nicht kennt, gehen an \pkg*{minted}.
+%   @1 sammelt sie so, wie sie geschrieben wurden: Ein Schlüssel ohne Wert
+%   (@2) bleibt ohne Wert, statt als @3 mit leerem Wert anzukommen, den
+%   \pkg*{minted} für boolesche Schlüssel ablehnt.}{Keys \osglistings\ does
+%   not know go to \pkg*{minted}. @1 collects them as written: a key without
+%   a value (@2) stays without a value instead of arriving as @3 with an
+%   empty value, which \pkg*{minted} rejects for boolean keys.}
+%   {\cs{keys\_set\_known:nnN}}{\code{autogobble}}{\code{autogobble=\{\}}}
 \cs_new_protected:Npn \__osglistings_setup:n #1
   {
     \tl_clear:N \l__osglistings_extra_tl
-    \keys_set:nn { osglistings } {#1}
+    \keys_set_known:nnN { osglistings } {#1} \l__osglistings_extra_tl
     \tl_if_empty:NF \l__osglistings_palette_tl
       { \UseOsgListingsPalette { \l__osglistings_palette_tl } }
     \tl_if_empty:NF \l__osglistings_marks_tl

@@ -1,0 +1,42 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage{osglistings}
+% The icon is drawn in the box overlay, inside \OMIT; an icon that counts
+% its own uses shows afterwards whether it was set.
+\newcount\FailShown
+\newcount\LangShown
+\newcommand\ShowCounts{\TYPE{fail-icon=\the\FailShown, lang-icon=\the\LangShown}%
+  \global\FailShown=0 \global\LangShown=0 }
+\begin{document}
+\START
+
+\OMIT
+\begin{osglisting}[style=editor, title={a.rs}, fail-icon={\global\advance\FailShown by 1 }]{rust}
+fn main() {}
+\end{osglisting}
+\TIMO
+\TYPE{without-fail-done}\ShowCounts
+
+\OMIT
+\begin{osglisting}[style=editor, title={b.rs}, fail, fail-icon={\global\advance\FailShown by 1 }]{rust}
+fn main() {}
+\end{osglisting}
+\TIMO
+\TYPE{editor-fail-done}\ShowCounts
+
+\OMIT
+\begin{osglisting}[style=plain, lang-icon=none, fail, fail-icon={\global\advance\FailShown by 1 }]{rust}
+fn main() {}
+\end{osglisting}
+\TIMO
+\TYPE{no-lang-icon-fail-done}\ShowCounts
+
+\OMIT
+\begin{osglisting}[style=plain, lang-icon={\global\advance\LangShown by 1 }, fail=false, fail-icon={\global\advance\FailShown by 1 }]{rust}
+fn main() {}
+\end{osglisting}
+\TIMO
+\TYPE{fail-false-done}\ShowCounts
+
+\END
+\end{document}

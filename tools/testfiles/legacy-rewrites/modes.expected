@@ -11,7 +11,7 @@ x
 \end{lecturemode*}
 \IfLectureModeTF{longform}{a}{b}
 \begin{uncoverenv}<2->
-\begin{presitemize}\item \verb|x|\end{presitemize}
+\begin{itemize}\item \verb|x|\end{itemize}
 \end{uncoverenv}
 \uncover<2->{no verbatim}
 \begin{visibleenv}<longform>

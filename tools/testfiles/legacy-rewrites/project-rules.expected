@@ -1,0 +1,10 @@
+\fbox{\lecturemode<longform>{script}}
+\begin{frame*}
+  \begin{ansiterm}[]
+$ echo {unbalanced \only<2>{kept}
+  \end{ansiterm}
+\projectindex{x}
+\end{frame*}
+\begin{projectbox}
+  \projectmark<presentation>{marked} OLD-PATH
+\end{projectbox}

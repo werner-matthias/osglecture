@@ -1,6 +1,4 @@
 \addtocounter{framenumber}
-\label of a figure around a catbox
 \lstinline
 description option 'align'
 description option 'style'
-path ../include/

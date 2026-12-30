@@ -1,0 +1,31 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage{osglistings}
+% minted keys without a value (autogobble, linenos) reach minted as written;
+% an empty value would be rejected for boolean keys.
+\begin{filecontents*}[overwrite]{bare-keys-input.rs}
+    fn main() {}
+\end{filecontents*}
+\ExplSyntaxOn
+\cs_new_protected:Npn \ShowMintedKeys #1
+  {
+    \__osglistings_setup:n {#1}
+    \TYPE { minted-keys = \exp_args:No \detokenize { \l__osglistings_extra_tl } }
+  }
+\ExplSyntaxOff
+\begin{document}
+\START
+
+\ShowMintedKeys{style=editor, fail, autogobble, linenos, fontsize=\tiny, numbersep=4pt}
+\ShowMintedKeys{autogobble=false, title={x.rs}}
+
+\OMIT
+\begin{osglisting}[style=editor, title={a.rs}, autogobble, linenos]{rust}
+    fn main() {}
+\end{osglisting}
+\osglistinginput[style=editor, fail, autogobble, linenos, fontsize=\tiny]{rust}{bare-keys-input.rs}
+\TIMO
+\TYPE{typeset-done}
+
+\END
+\end{document}

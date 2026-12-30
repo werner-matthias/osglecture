@@ -18,7 +18,11 @@ fn main() {}
 \end{frame}
 \begin{frame*}[vertical-alignment=center]
 \frametitle{Moved}
-  \begin{ansiterm}[]
+  \begin{verbatim}
 $ ls
-  \end{ansiterm}
+  \end{verbatim}
 \end{frame*}
+\begin{semiverbatim}
+x
+\end{semiverbatim}
+\label{after-semiverbatim}
