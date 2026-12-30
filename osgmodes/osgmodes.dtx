@@ -924,17 +924,24 @@ modes later does not reselect command definitions.
   \item \ldeen{
     Fehlt einer Basisklasse \cs{only}, \cs{uncover}, \cs{visible},
     \cs{onslide}, \cs{invisible}, \cs{alt}, \cs{pause} oder \cs{temporal},
-    stellt \thepkg\ eine portable Fassung des \emph{Befehls} bereit. Die
-    entsprechenden Environments (\env{onlyenv}, \env{uncoverenv},
-    \env{visibleenv}, \env{invisibleenv}) bleiben dort undefiniert; gemeinsamer
-    Quelltext sollte in diesem Fall die Befehlsform verwenden.
+    stellt \thepkg\ eine portable Fassung des Befehls bereit, für
+    \env{onlyenv}, \env{uncoverenv}, \env{visibleenv} und
+    \env{invisibleenv} auch die der Umgebung. Die Umgebungen sammeln ihren
+    Rumpf wörtlich und nehmen so auch Verbatim-Material auf. Der Rumpf
+    beginnt darum auf der Zeile nach \cs{begin}, und dieselbe Umgebung kann
+    sich nicht selbst enthalten und gehört nicht in das
+    Argument eines Befehls. \env{altenv} und \env{alertenv} gibt es dort
+    nicht.
   }{
     If a base class lacks \cs{only}, \cs{uncover}, \cs{visible}, \cs{onslide},
     \cs{invisible}, \cs{alt}, \cs{pause}, or \cs{temporal}, \thepkg\ provides a
-    portable version of the \emph{command}. The corresponding environments
-    (\env{onlyenv}, \env{uncoverenv}, \env{visibleenv}, \env{invisibleenv})
-    remain undefined there; shared source should use the command form in
-    that case.
+    portable version of the command, for \env{onlyenv}, \env{uncoverenv},
+    \env{visibleenv}, and \env{invisibleenv} also of the environment. The
+    environments collect their body verbatim and so take verbatim material
+    as well. The body therefore starts on the line after \cs{begin}, and
+    the same environment cannot contain itself and does
+    not belong in the argument of a command. \env{altenv} and
+    \env{alertenv} are not provided there.
   }
 \end{itemize}
 
@@ -3318,6 +3325,52 @@ the full profile and target configuration.
             \str_if_eq:VnF \l_osglecture_modes_action_tl { show } {#2}
           }
       }
+  }
+
+% \ldeen{Die Umgebungsformen \env{onlyenv}, \env{uncoverenv},
+% \env{visibleenv} und \env{invisibleenv} entscheiden wie die Befehle
+% oben. Sie sammeln ihren Rumpf wörtlich (Argumenttyp \code{c}, wie
+% \env{lecturemode*}) und lesen ihn erst im gewählten Fall neu ein, sodass
+% auch Verbatim-Material darin steht. Der Rumpf beginnt deshalb auf der
+% Zeile nach \cs{begin}, dieselbe Umgebung kann sich nicht selbst
+% enthalten, und sie gehört nicht in das Argument eines
+% Befehls.}{The environment forms \env{onlyenv}, \env{uncoverenv},
+% \env{visibleenv}, and \env{invisibleenv} decide like the commands above.
+% They collect their body verbatim (argument type \code{c}, as
+% \env{lecturemode*} does) and re-read it only in the selected case, so
+% verbatim material may stand in it as well. The body therefore starts on
+% the line after \cs{begin}, the same environment cannot contain itself, and it does not belong in the argument
+% of a command.}
+\cs_new_protected:Npn \__osglecture_modes_overlay_env_show:nn #1#2
+  {
+    \IfNoValueTF {#1}
+      { \__osglecture_modes_retokenize:n {#2} }
+      { \osglecture_modes_if_reveal:nT {#1} { \__osglecture_modes_retokenize:n {#2} } }
+  }
+\cs_new_protected:Npn \__osglecture_modes_overlay_env_hide:nn #1#2
+  {
+    \IfNoValueTF {#1}
+      { \__osglecture_modes_retokenize:n {#2} }
+      {
+        \osglecture_modes_classify:n {#1}
+        \str_if_eq:VnF \l_osglecture_modes_action_tl { show }
+          { \__osglecture_modes_retokenize:n {#2} }
+      }
+  }
+\clist_map_inline:nn { only , uncover , visible }
+  {
+    \cs_if_exist:cF { #1env }
+      {
+        \NewDocumentEnvironment { #1env } { d<> c }
+          { \__osglecture_modes_overlay_env_show:nn {##1} {##2} }
+          { }
+      }
+  }
+\cs_if_exist:cF { invisibleenv }
+  {
+    \NewDocumentEnvironment { invisibleenv } { d<> c }
+      { \__osglecture_modes_overlay_env_hide:nn {#1} {#2} }
+      { }
   }
 
 % \ldeen{\cs{alt} nimmt zwei Inhaltsargumente (aktiver Zweig, inaktiver

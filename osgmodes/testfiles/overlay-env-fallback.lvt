@@ -1,0 +1,49 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage[mode=script]{osgmodes}
+% Environment forms of the portable overlay commands, for base classes
+% without them. The body is collected verbatim, so \verb and the
+% characters it protects work in it.
+\begin{document}
+\START
+\begin{uncoverenv}
+\TYPE{UNCOVERENV-BARE=shown} \verb|a#b%c|
+\end{uncoverenv}
+\begin{uncoverenv}<script>
+\TYPE{UNCOVERENV-ACTIVE=shown} \verb|{x|
+\end{uncoverenv}
+\begin{uncoverenv}<slides>
+\TYPE{UNCOVERENV-INACTIVE=shown} \verb|}y|
+\end{uncoverenv}
+\begin{uncoverenv}<2->
+\TYPE{UNCOVERENV-NATIVE=shown}
+\end{uncoverenv}
+\begin{onlyenv}<script>
+\TYPE{ONLYENV-ACTIVE=shown}
+\end{onlyenv}
+\begin{onlyenv}<slides>
+\TYPE{ONLYENV-INACTIVE=shown}
+\end{onlyenv}
+\begin{visibleenv}<script||slides>
+\TYPE{VISIBLEENV-OR-ACTIVE=shown}
+\end{visibleenv}
+\begin{visibleenv}<presentation>
+\TYPE{VISIBLEENV-INACTIVE=shown}
+\end{visibleenv}
+\begin{invisibleenv}<slides>
+\TYPE{INVISIBLEENV-INACTIVE-MODE=shown}
+\end{invisibleenv}
+\begin{invisibleenv}<script>
+\TYPE{INVISIBLEENV-ACTIVE-MODE=shown}
+\end{invisibleenv}
+\begin{invisibleenv}
+\TYPE{INVISIBLEENV-BARE=shown}
+\end{invisibleenv}
+\begin{uncoverenv}<script>
+\begin{verbatim}
+VERBATIM-LINE % # { kept
+\end{verbatim}
+\end{uncoverenv}
+\TYPE{done}
+\END
+\end{document}
