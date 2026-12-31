@@ -481,6 +481,50 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
   \osglistingshighlight{exitc}
 \end{example}
 
+\ldeen*{Ein @1-Eintrag markiert keine Stelle, sondern ersetzt den
+  gefundenen Text durch eine Formatierung, die zuvor mit @2 festgelegt
+  wurde; der Text kommt dort wörtlich als \code{\#1} an. Damit lässt sich
+  Quelltext von außen einfärben, hervorheben, ersetzen oder (mit @3, also
+  an einer Position und ohne Text) ergänzen, ohne dass die Quelldatei
+  Escapes enthält -- sie bleibt übersetzbar. Overlay- und Modusangaben in
+  der Formatierung wirken wie überall. Ist keine Formatierung festgelegt,
+  erscheint der Text unverändert.}
+  {A @1 entry marks no spot but replaces the found text by a formatting
+  set beforehand with @2; the text arrives there verbatim as \code{\#1}.
+  This colours, highlights, replaces or (with @3, i.e.\ at a position and
+  without text) extends source from outside, without escapes in the
+  source file -- it stays compilable. Overlay and mode specifications in
+  the formatting work as everywhere. Without a formatting the text appears
+  unchanged.}
+  {\meta{name}\code{ format "}\meta{text}\code{"}}{\cs{osglistingsformat}}
+  {\meta{name}\code{ format at }\meta{line}\code{:}\meta{col}}
+
+\begin{example}[code-only]
+  \osglistingsformat{semi}{\alt<2>{\textcolor{orange}{#1}}{#1}}
+  \osglistingsformat{fix}{\only<2>{min,}}
+  \osglistinginput[
+    marks = {
+      semi format ";" occurrence=2,
+      fix format at 2:17,
+    }
+  ]{rust}{src/euclid.rs}
+\end{example}
+
+\ldeen*{Grenzen: Der ersetzte Text wird als \TeX{} gesetzt und daher von
+  Pygments nicht mehr eingefärbt (Listing-Schrift, aber ohne
+  Syntaxfarbe). Innerhalb von Zeichenketten-Literalen wirkt kein Escape,
+  dort greifen weder @1 noch die übrigen Einträge von @2. Der Suchtext
+  steht auf einer Zeile und muss als \TeX-Eingabe gültig sein
+  (ausgeglichene Klammern). Liegt eine andere Marke im ersetzten Text,
+  ist das ein Fehler; das Listing erscheint dann unmarkiert.}
+  {Limits: the replaced text is set as \TeX{} and so no longer coloured
+  by Pygments (listing font, but no syntax colour). No escape works inside
+  string literals; neither @1 nor the other entries of @2 apply there. The
+  search text is on one line and must be valid \TeX{} input (balanced
+  braces). Another mark inside the replaced text is an error; the listing
+  then appears unmarked.}
+  {\code{format}}{\code{marks}}
+
 \ldeen*{@1 (wie jede Nutzung von @2) benötigt Lua\LaTeX.}
   {@1 (like any use of @2) requires Lua\LaTeX.}
   {\code{marks}}{\cs{osglistingsmark}}
@@ -1433,7 +1477,8 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 }
 \newcommand\osglistingsluaapplymarks[3]{%
   % \#1 = source path, \#2 = marks spec, \#3 = escape char (used for both
-  % the escapeinside open and close delimiter)
+  % the escapeinside open and close delimiter). On failure the unmarked
+  % source is used, not the marked copy of a previous listing.
   \directlua{
     local bs = string.char(92)
     if not osglistings then
@@ -1450,6 +1495,7 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
         tex.print(bs .. "gdef" .. bs .. "gosglistingsmarkedpath{" .. result .. "}")
       else
         tex.error("osglistings: could not apply marks to '" .. "\luaescapestring{#1}" .. "': " .. tostring(result))
+        tex.print(bs .. "gdef" .. bs .. "gosglistingsmarkedpath{\luaescapestring{#1}}")
       end
     end
   }%
@@ -1519,6 +1565,38 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
   {
     \tikz[remember~picture,~overlay,~baseline=-0.5ex]
       \node[inner~sep=0pt,~anchor=base](osgm-#1){\vphantom{Xg}};
+  }
+
+% \ldeen{@1 legt die Formatierung \meta{name} fest, die ein
+%   \code{format}-Eintrag von \code{marks} an seiner Stelle einsetzt;
+%   \code{\#1} ist dort der gefundene Text (bei \code{format at} leer).
+%   Die Zuweisung gilt bis zum Ende der Gruppe. @2 ist der eingesetzte
+%   Aufruf; ohne Formatierung setzt er den Text unverändert. Der Text
+%   kommt hexadezimal kodiert an und wird erst hier als Zeichenkette
+%   (Kategorie~12, Leerzeichen~10) eingefügt, nie als TeX gelesen.}
+%   {@1 sets the formatting \meta{name} that a \code{format} entry of
+%   \code{marks} puts in its place; \code{\#1} is the text found there
+%   (empty for \code{format at}). The assignment lasts until the end of
+%   the group. @2 is the inserted call; without a formatting it sets the
+%   text unchanged. The text arrives hex encoded and is only inserted here
+%   as a string (category~12, spaces~10), never read as TeX.}
+%   {\cs{osglistingsformat}}{\cs{osglistingsformatted}}
+\NewDocumentCommand \osglistingsformat { m +m }
+  { \cs_set_protected:cpn { __osglistings_format_#1:n } ##1 {#2} }
+\tl_new:N \l__osglistings_format_text_tl
+\NewDocumentCommand \osglistingsformatted { m m }
+  {
+    \tl_set:Ne \l__osglistings_format_text_tl
+      { \lua_now:e { osglistings.format_text("#2") } }
+    \cs_if_exist:cTF { __osglistings_format_#1:n }
+      {
+        \use:e
+          {
+            \exp_not:c { __osglistings_format_#1:n }
+              { \exp_not:V \l__osglistings_format_text_tl }
+          }
+      }
+      { \tl_use:N \l__osglistings_format_text_tl }
   }
 
 % \ldeen{Verbindet zwei per @1 (oder per \code{marks}-Schlüssel mit
@@ -1613,7 +1691,15 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
       {
         \sys_if_engine_luatex:TF
           {
-            \osglistingsluaapplymarks { #1 } { \l__osglistings_marks_tl } { \l__osglistings_marksescape_tl }
+            % \ldeen{Als Zeichenkette übergeben, nicht expandiert: aktive
+            % Zeichen wie babels \code{"} (\code{"i} wird sonst zu
+            % \enquote{ï}) bleiben, was sie in der Eingabe sind.}{Passed as a
+            % string, not expanded: active characters such as babel's
+            % \code{"} (otherwise \code{"i} turns into \enquote{ï}) stay
+            % what they are in the input.}
+            \osglistingsluaapplymarks { #1 }
+              { \tl_to_str:N \l__osglistings_marks_tl }
+              { \l__osglistings_marksescape_tl }
             \tl_set:Nx #1 { \gosglistingsmarkedpath }
           }
           { \msg_fatal:nn { osglistings } { luatex-required-marks } }

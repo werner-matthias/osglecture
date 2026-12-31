@@ -491,6 +491,10 @@ end
 local function parse_mark_entry(entry)
   entry = entry:match("^%s*(.-)%s*$")
   if entry == "" then return nil end
+  local fname, fline, fcol = entry:match('^(%S+)%s+format%s+at%s+(%d+):(%d+)$')
+  if fname then
+    return { name = fname, kind = "format-at", line = tonumber(fline), col = tonumber(fcol) }
+  end
   local name, line, col = entry:match('^(%S+)%s+at%s+(%d+):(%d+)$')
   if name then
     return { name = name, kind = "at", line = tonumber(line), col = tonumber(col) }
@@ -498,6 +502,7 @@ local function parse_mark_entry(entry)
   local dname, dir, needle, rest = entry:match('^(%S+)%s+(after)%s+"(.-)"%s*(.-)$')
   if not dname then dname, dir, needle, rest = entry:match('^(%S+)%s+(before)%s+"(.-)"%s*(.-)$') end
   if not dname then dname, dir, needle, rest = entry:match('^(%S+)%s+(around)%s+"(.-)"%s*(.-)$') end
+  if not dname then dname, dir, needle, rest = entry:match('^(%S+)%s+(format)%s+"(.-)"%s*(.-)$') end
   if dname then
     local occurrence = tonumber(rest:match('occurrence%s*=%s*(%d+)')) or 1
     local desc = rest:match('desc%s*=%s*"(.-)"')
@@ -547,6 +552,17 @@ local function nth_occurrence_offset(content, needle, occurrence, before)
   end
 end
 
+-- The text a `format` entry takes out of the source travels inside the
+-- escape as hex, so no character of it is ever read as TeX; M.format_text
+-- decodes it at typesetting time (catcode 12, spaces 10).
+local function hex(text)
+  return (text:gsub(".", function(c) return string.format("%02x", c:byte()) end))
+end
+
+function M.format_text(h)
+  tex.sprint(-2, (h:gsub("%x%x", function(x) return string.char(tonumber(x, 16)) end)))
+end
+
 -- ============================================================
 -- public: M.inject_marks -- compile-time entry point for the `marks`
 -- key of \osglistinginput. Always regenerates its output (no
@@ -563,6 +579,18 @@ function M.inject_marks(o)
     local e = parse_mark_entry(raw)
     if e.kind == "at" then
       resolved[#resolved + 1] = { offset = line_col_to_offset(content, e.line, e.col), name = e.name }
+    elseif e.kind == "format-at" then
+      resolved[#resolved + 1] = { offset = line_col_to_offset(content, e.line, e.col), length = 0,
+        text = "\\osglistingsformatted{" .. e.name .. "}{}" }
+    elseif e.kind == "format" then
+      -- replaces the Nth occurrence of needle by the formatting <name>,
+      -- which receives the original text as its argument
+      if e.needle == "" or e.needle:find("\n", 1, true) then
+        error("osglistings: a 'format' entry needs non-empty text on one line ('" .. raw .. "')")
+      end
+      local offset = nth_occurrence_offset(content, e.needle, e.occurrence, true)
+      resolved[#resolved + 1] = { offset = offset, length = #e.needle,
+        text = "\\osglistingsformatted{" .. e.name .. "}{" .. hex(e.needle) .. "}" }
     elseif e.kind == "around" then
       -- brackets the Nth occurrence of needle with a <name>-begin/<name>-end
       -- pair, for \osglistingshighlight to later `fit` a box between.
@@ -584,13 +612,28 @@ function M.inject_marks(o)
       resolved[#resolved + 1] = { offset = nth_occurrence_offset(content, e.needle, e.occurrence, e.kind == "before"), name = e.name }
     end
   end
-  table.sort(resolved, function(a, b) return a.offset > b.offset end)
+  -- a replaced range must not contain another insertion point
+  for _, r in ipairs(resolved) do
+    if r.length and r.length > 0 then
+      for _, q in ipairs(resolved) do
+        if q ~= r and q.offset > r.offset and q.offset < r.offset + r.length then
+          error("osglistings: a mark lies inside the text replaced by a 'format' entry")
+        end
+      end
+    end
+  end
+  -- descending offsets; at equal offsets an insertion comes after (is
+  -- applied before) a replacement starting there, so it lands in front
+  table.sort(resolved, function(a, b)
+    if a.offset ~= b.offset then return a.offset > b.offset end
+    return (a.length or 0) > (b.length or 0)
+  end)
 
   local marked = content
   for _, r in ipairs(resolved) do
     local body = r.text or ("\\osglistingsmark{" .. r.name .. "}")
     local insert = o.escape_open .. body .. o.escape_close
-    marked = marked:sub(1, r.offset - 1) .. insert .. marked:sub(r.offset)
+    marked = marked:sub(1, r.offset - 1) .. insert .. marked:sub(r.offset + (r.length or 0))
   end
 
   mkdir(o.cache_dir)

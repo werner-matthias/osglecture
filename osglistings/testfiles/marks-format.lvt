@@ -1,0 +1,57 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{osglistings}
+% format entries of marks: the found text is replaced by a formatting that
+% receives it verbatim as #1 (here with parentheses); format at
+% inserts at a position; a missing formatting leaves the text unchanged.
+\newcount\calls
+\osglistingsformat{rec}{\global\advance\calls by 1 \xdef\gotrec{\detokenize{#1}}\textcolor{orange}{#1}}
+\osglistingsformat{special}{\xdef\gotspecial{\detokenize{#1}}#1}
+\osglistingsformat{repl}{\xdef\gotrepl{[#1]}X}
+\osglistingsformat{ins}{\xdef\gotins{[#1]}min,}
+\def\gotrec{none}\def\gotspecial{none}\def\gotrepl{none}\def\gotins{none}
+\begin{document}
+\START
+
+\OMIT
+\osglistinginput[style=plain, marks={
+    rec format "ExitCode",
+    special format "main()",
+    repl format "42",
+    ins format at 3:5,
+    nothing format "fn",
+    k around "let",
+  }]{rust}{sample-format.rs}
+\osglistingshighlight{k}
+\TIMO
+\TYPE{calls=\the\calls}
+\TYPE{rec=\gotrec}
+\TYPE{special=\gotspecial}
+\TYPE{repl=\gotrepl}
+\TYPE{ins=\gotins}
+
+% the text that went into the listing
+\OMIT
+\newread\marked
+\openin\marked=\gosglistingsmarkedpath\relax
+\endlinechar=-1
+\readline\marked to\lineone
+\readline\marked to\linetwo
+\readline\marked to\linethree
+\closein\marked
+\endlinechar=13
+\TIMO
+\TYPE{line1=\detokenize\expandafter{\lineone}}
+\TYPE{line2=\detokenize\expandafter{\linetwo}}
+\TYPE{line3=\detokenize\expandafter{\linethree}}
+
+% a mark inside a replaced range is an error
+\osglistinginput[style=plain, marks={
+    rec format "ExitCode",
+    bad at 3:20,
+  }]{rust}{sample-format.rs}
+
+\END
+\end{document}

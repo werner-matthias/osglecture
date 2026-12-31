@@ -1,0 +1,21 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage[ngerman]{babel}
+\usepackage{tikz}
+\usepackage{osglistings}
+% With babel-german, " is an active shorthand ("i -> i-umlaut). The search
+% texts of marks entries must still reach Lua as typed.
+\osglistingsformat{rec}{\xdef\got{\detokenize{#1}}#1}
+\def\got{none}
+\begin{document}
+\START
+\OMIT
+\osglistinginput[style=plain, marks={
+    rec format "ExitCode",
+    e around "from",
+  }]{rust}{sample-marks.rs}
+\osglistingshighlight{e}
+\TIMO
+\TYPE{got=\got}
+\END
+\end{document}

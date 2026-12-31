@@ -1,0 +1,15 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+calls=1
+rec=ExitCode
+special=main()
+repl=[42]
+ins=[]
+line1=^^a7\osglistingsformatted{nothing}{666e}^^a7 ^^a7\osglistingsformatted{special}{6d61696e2829}^^a7 {
+line2=    ^^a7\osglistingsmark{k-begin}^^a7let^^a7\osglistingsmark{k-end}^^a7 s = "a{b}\\c_d%e#f&g~h^i";
+line3=    ^^a7\osglistingsformatted{ins}{}^^a7let code = ^^a7\osglistingsformatted{rec}{45786974436f6465}^^a7::from(^^a7\osglistingsformatted{repl}{3432}^^a7);
+! osglistings: could not apply marks to 'sample-format.rs': ./osglistings.lua:...: osglistings: a mark lies inside the text replaced by a 'format' entry.
+\osglistingsluaapplymarks ...ing {#1}}") end end }
+l. ...  }]{rust}{sample-format.rs}
+runsystem(latexminted highlight  --timestamp 20160520090000Z CE5D3A2FE7D20E9EF2EE5F843EE0DDB4)...executed.
+(_minted/351FBA2A85C5BE730453380D1A6BB2F5.highlight.minted)
