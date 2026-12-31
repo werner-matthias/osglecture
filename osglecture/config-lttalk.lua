@@ -6,6 +6,7 @@ includetests = {
   "twocolumns-verbatim-ltx-talk",
   "lecturemode-verbatim-ltx-talk",
   "lttalk-ignore-non-frame-star",
+  "listing-format-ltx-talk",
   "core-ltx-talk",
   "core-ltx-talk-handout",
 }

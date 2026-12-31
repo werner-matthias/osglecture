@@ -1,0 +1,21 @@
+\input regression-test
+\DocumentMetadata{}
+\documentclass[standalone,doctype=slides,profile=ltx-talk]{osglecture}
+\usepackage{osglistings}
+% A format entry of osglistings' marks with an overlay specification: the
+% listing is typeset again on each slide, and the formatting decides per
+% slide (here: recolour on slide 2, insert text only on slide 2).
+\osglistingsformat{semi}{\alt<2>{\typeout{SEMI-ORANGE-\arabic{slide}}\textcolor{orange}{#1}}{\typeout{SEMI-PLAIN-\arabic{slide}}#1}}
+\osglistingsformat{fix}{\only<2>{\typeout{FIX-\arabic{slide}}min,}}
+\begin{document}
+\START
+\begin{frame*}
+  \frametitle{Format with overlays}
+  \osglistinginput[style=plain, marks={
+      semi format ";" occurrence=2,
+      fix format at 3:5,
+    }]{rust}{sample-format.rs}
+  \only<2>{}
+\end{frame*}
+\END
+\end{document}
