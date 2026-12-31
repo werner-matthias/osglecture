@@ -1,0 +1,32 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage[mode=script]{osgmodes}
+% With arguments=..., the overlay-aware wrapper reads all arguments and
+% forwards them, so command hooks (cmd/<name>/after, as latex-lab uses for
+% \emph) run after the complete command, and every argument type arrives
+% unchanged at the original.
+\NewDocumentCommand\probe{s o m D<>{dd} t+}
+  {\IfBooleanTF{#1}{\def\pa{yes}}{\def\pa{no}}%
+   \IfValueTF{#2}{\def\pb{#2}}{\def\pb{none}}%
+   \IfBooleanTF{#5}{\def\pc{yes}}{\def\pc{no}}%
+   \TYPE{probe: star=\pa, opt=\pb, arg=#3, delim=#4, plus=\pc}}
+\AddToHook{cmd/probe/before}{\TYPE{probe-before}}
+\AddToHook{cmd/probe/after}{\TYPE{probe-after}}
+\MakeOverlayAwareCommand[arguments={s o m D<>{dd} t+}]{\probe}
+\NewDocumentCommand\one{m}{\TYPE{one: #1}}
+\AddToHook{cmd/one/after}{\TYPE{one-after}}
+\MakeOverlayAwareCommand[arguments={m}]{\one}
+\begin{document}
+\START
+\probe{a}
+\probe*[o]{b}<x>+
+\probe<script>[p]{c}
+\probe<slides>*{d}
+\TYPE{---}
+\one{plain}
+\one<script>{shown}
+\one<slides>{hidden}
+\one<2->{native}
+\TYPE{done}
+\END
+\end{document}

@@ -12,6 +12,11 @@
 \only<2->{\TYPE{ONLY-NATIVE=shown}}
 \only<script:2->{\TYPE{ONLY-QUALIFIED-ACTIVE=shown}}
 \only<slides:2->{\TYPE{ONLY-QUALIFIED-INACTIVE=shown}}
+% Native 0 means "never" in beamer: hidden without a backend, too.
+\only<0>{\TYPE{ONLY-NATIVE-ZERO=shown}}
+\only<script:0>{\TYPE{ONLY-QUALIFIED-ZERO=shown}}
+\uncover<slides:4|article:0>{\TYPE{UNCOVER-ARTICLE-ZERO=shown}}
+\uncover<slides:0|article:2->{\TYPE{UNCOVER-ARTICLE-SLIDES=shown}}
 \uncover{\TYPE{UNCOVER-BARE=shown}}
 \uncover<script>{\TYPE{UNCOVER-ACTIVE=shown}}
 \uncover<slides>{\TYPE{UNCOVER-INACTIVE=shown}}

@@ -2025,6 +2025,143 @@ the full profile and target configuration.
       }
   }
 
+% \ldeen{Mit @1 liest der Wrapper alle Argumente selbst und reicht sie an
+% das Original oder den Schlucker weiter, statt sie im Eingabestrom zu
+% lassen. Nur so laufen Befehls-Hooks wie @2 (etwa der @3-Knoten, den
+% \pkg*{latex-lab} um \cs{emph} legt) erst nach dem vollständigen Befehl.
+% Die Weiterleitung entsteht einmal bei der Deklaration: @4 wird zu
+% \code{\{\#}\meta{n}\code{\}}, @5/@6 zu \code{[\#}\meta{n}\code{]} (@5 nur mit
+% Wert), @7/@8 zum Stern bzw. Zeichen, wenn gesetzt, die begrenzten Typen
+% zu ihren Begrenzern. Bei anderen Typen (\code{v}, \code{b}, \code{e},
+% \dots) und ohne @1 bleiben die Argumente wie bisher im Eingabestrom.}
+% {With @1 the wrapper reads all arguments itself and forwards them to the
+% original or the gobbler instead of leaving them in the input stream.
+% Only then do command hooks such as @2 (e.g.\ the @3 node \pkg*{latex-lab}
+% puts around \cs{emph}) run after the complete command. The forwarding
+% is built once at declaration: @4 becomes \code{\{\#}\meta{n}\code{\}},
+% @5/@6 become \code{[\#}\meta{n}\code{]} (@5 only with a value), @7/@8 the
+% star or token when set, the delimited types their delimiters. With other
+% types (\code{v}, \code{b}, \code{e}, \dots) and without @1 the arguments
+% stay in the input stream as before.}
+% {\code{arguments}}{\code{cmd/\meta{name}/after}}{\code{Em}}{\code{m}}
+% {\code{o}}{\code{O}}{\code{s}}{\code{t}}
+\tl_new:N \l__osglecture_modes_overlay_signature_tl
+\tl_new:N \l__osglecture_modes_overlay_forward_tl
+\int_new:N \l__osglecture_modes_overlay_argno_int
+\bool_new:N \l__osglecture_modes_overlay_forward_bool
+\cs_new:Npn \__osglecture_modes_overlay_param:
+  { \char_generate:nn { 35 } { 6 } \int_use:N \l__osglecture_modes_overlay_argno_int }
+% \ldeen{Der Wert eines Arguments, beim Aufruf vor Expansion geschützt.}
+% {An argument's value, protected from expansion at call time.}
+\cs_new:Npn \__osglecture_modes_overlay_value:
+  { \exp_not:N \exp_not:n { \__osglecture_modes_overlay_param: } }
+\cs_new_protected:Npn \__osglecture_modes_overlay_forward_add:n #1
+  {
+    \int_incr:N \l__osglecture_modes_overlay_argno_int
+    \tl_put_right:Ne \l__osglecture_modes_overlay_forward_tl {#1}
+  }
+\cs_new_protected:Npn \__osglecture_modes_overlay_forward:n #1
+  {
+    \tl_clear:N \l__osglecture_modes_overlay_forward_tl
+    \int_set:Nn \l__osglecture_modes_overlay_argno_int { 1 }
+    \bool_set_true:N \l__osglecture_modes_overlay_forward_bool
+    \tl_if_blank:nTF {#1}
+      { \bool_set_false:N \l__osglecture_modes_overlay_forward_bool }
+      {
+        \__osglecture_modes_overlay_forward_parse:w
+          #1 \q_recursion_tail \q_recursion_stop
+      }
+    \bool_if:NTF \l__osglecture_modes_overlay_forward_bool
+      { \tl_set:Nn \l__osglecture_modes_overlay_signature_tl {#1} }
+      {
+        \tl_clear:N \l__osglecture_modes_overlay_signature_tl
+        \tl_clear:N \l__osglecture_modes_overlay_forward_tl
+      }
+  }
+\cs_generate_variant:Nn \__osglecture_modes_overlay_forward:n { V }
+\cs_new_protected:Npn \__osglecture_modes_overlay_forward_parse:w #1
+  {
+    \quark_if_recursion_tail_stop:n {#1}
+    \str_case:nnF {#1}
+      {
+        { + } { \__osglecture_modes_overlay_forward_parse:w }
+        { ! } { \__osglecture_modes_overlay_forward_parse:w }
+        { m }
+          {
+            \__osglecture_modes_overlay_forward_add:n
+              { { \__osglecture_modes_overlay_value: } }
+            \__osglecture_modes_overlay_forward_parse:w
+          }
+        { g }
+          {
+            \__osglecture_modes_overlay_forward_add:n
+              { \exp_not:N \IfValueT { \__osglecture_modes_overlay_param: }
+                  { { \__osglecture_modes_overlay_value: } } }
+            \__osglecture_modes_overlay_forward_parse:w
+          }
+        { G } { \__osglecture_modes_overlay_forward_G:nw }
+        { o }
+          {
+            \__osglecture_modes_overlay_forward_add:n
+              { \exp_not:N \IfValueT { \__osglecture_modes_overlay_param: }
+                  { [ \__osglecture_modes_overlay_value: ] } }
+            \__osglecture_modes_overlay_forward_parse:w
+          }
+        { O } { \__osglecture_modes_overlay_forward_O:nw }
+        { s }
+          {
+            \__osglecture_modes_overlay_forward_add:n
+              { \exp_not:N \IfBooleanT { \__osglecture_modes_overlay_param: } { * } }
+            \__osglecture_modes_overlay_forward_parse:w
+          }
+        { t } { \__osglecture_modes_overlay_forward_t:Nw }
+        { d } { \__osglecture_modes_overlay_forward_d:NNw }
+        { D } { \__osglecture_modes_overlay_forward_D:NNnw }
+        { r } { \__osglecture_modes_overlay_forward_D:NNnw {} }
+        { R } { \__osglecture_modes_overlay_forward_D:NNnw }
+      }
+      {
+        \bool_set_false:N \l__osglecture_modes_overlay_forward_bool
+        \use_none_delimit_by_q_recursion_stop:w
+      }
+  }
+\cs_new_protected:Npn \__osglecture_modes_overlay_forward_G:nw #1
+  {
+    \__osglecture_modes_overlay_forward_add:n
+      { { \__osglecture_modes_overlay_value: } }
+    \__osglecture_modes_overlay_forward_parse:w
+  }
+\cs_new_protected:Npn \__osglecture_modes_overlay_forward_O:nw #1
+  {
+    \__osglecture_modes_overlay_forward_add:n
+      { [ \__osglecture_modes_overlay_value: ] }
+    \__osglecture_modes_overlay_forward_parse:w
+  }
+\cs_new_protected:Npn \__osglecture_modes_overlay_forward_t:Nw #1
+  {
+    \__osglecture_modes_overlay_forward_add:n
+      { \exp_not:N \IfBooleanT { \__osglecture_modes_overlay_param: }
+          { \exp_not:N #1 } }
+    \__osglecture_modes_overlay_forward_parse:w
+  }
+\cs_new_protected:Npn \__osglecture_modes_overlay_forward_d:NNw #1#2
+  {
+    \__osglecture_modes_overlay_forward_add:n
+      { \exp_not:N \IfValueT { \__osglecture_modes_overlay_param: }
+          { \exp_not:N #1 \__osglecture_modes_overlay_value: \exp_not:N #2 } }
+    \__osglecture_modes_overlay_forward_parse:w
+  }
+% \ldeen{Für \code{D}, \code{R} (mit Vorgabe) und \code{r} (ohne; die
+% leere Gruppe steht dann für die fehlende Vorgabe).}{For \code{D},
+% \code{R} (with default) and \code{r} (without; the empty group then
+% stands for the missing default).}
+\cs_new_protected:Npn \__osglecture_modes_overlay_forward_D:NNnw #1#2#3
+  {
+    \__osglecture_modes_overlay_forward_add:n
+      { \exp_not:N #1 \__osglecture_modes_overlay_value: \exp_not:N #2 }
+    \__osglecture_modes_overlay_forward_parse:w
+  }
+
 \NewDocumentCommand \MakeOverlayAwareCommand { O{} m }
   {
     \tl_clear:N \l_osglecture_modes_overlay_default_tl
@@ -2051,26 +2188,41 @@ the full profile and target configuration.
           { \cs_to_str:N #2 } \l_osglecture_modes_overlay_default_tl
         \prop_put:NxV \g_osglecture_modes_overlay_fallback_prop
           { \cs_to_str:N #2 } \l_osglecture_modes_overlay_fallback_tl
-        \RenewDocumentCommand #2 { d<> }
+        \__osglecture_modes_overlay_forward:V \l_osglecture_modes_overlay_arguments_tl
+        \use:e
           {
-            \IfNoValueTF {##1}
+            \exp_not:N \RenewDocumentCommand \exp_not:N #2
+              { d<> \exp_not:V \l__osglecture_modes_overlay_signature_tl }
               {
-                \prop_get:NxN \g_osglecture_modes_overlay_default_prop
-                  { \cs_to_str:N #2 } \l_tmpa_tl
-                \tl_if_empty:NTF \l_tmpa_tl
+                \exp_not:N \use:e
                   {
-                    \osglecture_modes_overlay_original:n
-                      { \cs_to_str:N #2 }
+                    \exp_not:N \exp_not:n
+                      {
+                        \exp_not:n
+                          {
+                    \IfNoValueTF {##1}
+                      {
+                        \prop_get:NxN \g_osglecture_modes_overlay_default_prop
+                          { \cs_to_str:N #2 } \l_tmpa_tl
+                        \tl_if_empty:NTF \l_tmpa_tl
+                          {
+                            \osglecture_modes_overlay_original:n
+                              { \cs_to_str:N #2 }
+                          }
+                          {
+                            \exp_args:Nx \osglecture_modes_overlay_apply:nV
+                              { \cs_to_str:N #2 }
+                              \l_tmpa_tl
+                          }
+                      }
+                      {
+                        \exp_args:Nx \osglecture_modes_overlay_apply:nn
+                          { \cs_to_str:N #2 } {##1}
+                      }
+                          }
+                      }
+                    \exp_not:V \l__osglecture_modes_overlay_forward_tl
                   }
-                  {
-                    \exp_args:Nx \osglecture_modes_overlay_apply:nV
-                      { \cs_to_str:N #2 }
-                      \l_tmpa_tl
-                  }
-              }
-              {
-                \exp_args:Nx \osglecture_modes_overlay_apply:nn
-                  { \cs_to_str:N #2 } {##1}
               }
           }
       }
@@ -2288,15 +2440,28 @@ the full profile and target configuration.
 % \ldeen{Inhalt wird angezeigt, außer ein portabler Ausdruck ist vorhanden
 % und wertet zu falsch aus; eine native oder unerkannte Spezifikation
 % degradiert dort zu \emph{anzeigen}, wo kein Overlaybackend sie erfüllen
-% kann.}{Content shows unless a portable expression is present and
-% evaluates false; a native or unrecognised specification degrades to
-% "show" where no overlay backend can honour it.}
+% kann. Ausnahme ist die native Angabe @1, die in Beamer \enquote{nie}
+% bedeutet -- etwa aus @2 im Skript --: Sie blendet den Inhalt aus, ein
+% Backend braucht es dafür nicht.}{Content shows unless a portable
+% expression is present and evaluates false; a native or unrecognised
+% specification degrades to "show" where no overlay backend can honour
+% it. The exception is the native specification @1, which means
+% \enquote{never} in beamer -- for instance from @2 in the script --: it
+% hides the content, no backend is needed for that.}
+% {\code{0}}{\code{<presentation:4|article:0>}}
 \prg_new_protected_conditional:Npnn \osglecture_modes_if_reveal:n #1
   { T, F, TF }
   {
     \osglecture_modes_classify:n {#1}
     \str_if_eq:VnTF \l_osglecture_modes_action_tl { hide }
-      { \prg_return_false: } { \prg_return_true: }
+      { \prg_return_false: }
+      {
+        \bool_lazy_and:nnTF
+          { \str_if_eq_p:Vn \l_osglecture_modes_action_tl { native } }
+          { \str_if_eq_p:Vn \l_osglecture_modes_native_tl { 0 } }
+          { \prg_return_false: }
+          { \prg_return_true: }
+      }
   }
 
 % \ldeen{Die Vorgaben beschreiben Semantik, keine Backend-Wahl.}{Defaults
