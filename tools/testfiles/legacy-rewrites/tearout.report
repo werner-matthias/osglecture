@@ -1,0 +1,4 @@
+tearout{\inputminted} -> \osglistinginput[style=paper]
+tearout -> osglistingbox[style=paper]
+tearout: set \OsgListingsSetup{paper-color=...} for the legacy \ctearoutbg colour
+tearout option 'folded' dropped

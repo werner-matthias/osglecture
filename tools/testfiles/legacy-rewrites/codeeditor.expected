@@ -1,0 +1,18 @@
+\begin{frame}{Editor}
+  \osglistinginput[style=editor, title={euclid-fail1.rs}, fail, autogobble, linenos, fontsize={\IfLectureModeTF{presentation}{\scriptsize}{\small}}]{rust}{code/euclid-fail1-m.rs}
+  \osglistinginput[style=editor, title={new() (\file{search-wc.rs})}, link={https://play.rust-lang.org/?gist=1}]{rust}{code/search-wc.rs}
+    % \lstinputlisting[style=rust]{./code/old.rs}
+  \osglistinginput[style=editor, title={mutex.c}]{rust}{code/mutex.c}
+  \begin{osglistingbox}[style=editor, title={two.rs}, language=rust, fail, link={https://example.org/two}]
+    \osglistinginput{rust}{code/a.rs}
+    \osglistinginput{rust}{code/b.rs}
+  \end{osglistingbox}
+  \begin{osglistingbox}[style=editor, title={Banana Bread}]
+    \scriptsize
+    \VerbatimInput[firstline=1,lastline=15]{./code/banana-bread.chef}
+  \end{osglistingbox}
+  \osglistinginput[style=editor, title={euclid-fail3.rs}, fail, linenos]{rust}{code/euclid-fail3-m.rs}
+    % \begin{minted}{rust}
+    %   fn main() {}
+    % \end{minted}
+\end{frame}

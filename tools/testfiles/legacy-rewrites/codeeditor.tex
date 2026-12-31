@@ -1,0 +1,26 @@
+\begin{frame}{Editor}
+  \begin{codeeditor}[title=euclid-fail1.rs,fail,lang=rust]{}
+    \inputminted[autogobble,linenos,fontsize={\alt<presentation>{\scriptsize}{\small}}]{rust}{code/euclid-fail1-m.rs}
+  \end{codeeditor}
+  \begin{codeeditor}[title={new() (\file{search-wc.rs})},lang=rust]{https://play.rust-lang.org/?gist=1}
+    \inputminted{rust}{code/search-wc.rs}
+    % \lstinputlisting[style=rust]{./code/old.rs}
+  \end{codeeditor}
+  \begin{codeeditor}[lang=c,title=mutex.c]{./code/mutex.c}
+    \inputminted{rust}{code/mutex.c}
+  \end{codeeditor}
+  \begin{codeeditor}[title=two.rs,lang=rust,fail,post={x}]{https://example.org/two}
+    \inputminted{rust}{code/a.rs}
+    \inputminted{rust}{code/b.rs}
+  \end{codeeditor}
+  \begin{codeeditor}[title={Banana Bread}]{}
+    \scriptsize
+    \VerbatimInput[firstline=1,lastline=15]{./code/banana-bread.chef}
+  \end{codeeditor}
+  \begin{codeeditor}[title=euclid-fail3.rs,fail,lang=rust]{./code/euclid-fail3.rs}
+    \inputminted[linenos]{rust}{code/euclid-fail3-m.rs}
+    % \begin{minted}{rust}
+    %   fn main() {}
+    % \end{minted}
+  \end{codeeditor}
+\end{frame}

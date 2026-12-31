@@ -1,0 +1,5 @@
+codeeditor{\inputminted} -> \osglistinginput[style=editor]
+codeeditor -> osglistingbox[style=editor]
+codeeditor lang=c differs from the listing language rust
+codeeditor link './code/mutex.c' is not a URL
+codeeditor key 'post' dropped

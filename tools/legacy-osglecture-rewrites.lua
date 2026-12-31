@@ -9,8 +9,12 @@
 --
 --   --check            only analyse INPUT and print the report; write nothing
 --   --rules=a,b,...    restrict to the named rule groups (default: all)
---                      modes, sections, frames, columns, figures, semcat,
---                      listings, terminals, references, bibliography, class
+--                      modes, sections, frames, columns, figures,
+--                      listings, references, bibliography, class, and the
+--                      groups of loaded project rules
+--   --project-rules=FILE
+--                      load the rules of one legacy project (repeatable);
+--                      see "Project rules" below and tools/README-tools.md
 --   --chapter=N        force the unit number: adds
 --                      \OsgLectureDeploymentChapter{N} before \lecture.
 --                      Normally not needed: in a series the number follows
@@ -22,10 +26,15 @@
 --   --no-report        suppress the list of manual candidates
 --   --quiet            print nothing but errors
 --
+-- The tool knows osgbeamer itself (class, themes, osglectureref,
+-- osgbeamerbib, the legacy osglistings) and standard LaTeX/beamer.  What a
+-- single legacy project defined in its own Include/ directory belongs into
+-- that project's rules file, even when it maps onto a general osglecture
+-- feature.
+--
 -- The legacy source is never overwritten: OUTPUT must not exist.  Comments
 -- and verbatim material (minted, lstlisting, verbatim, \verb, \mintinline)
--- are passed through untouched; transcripts (terminal, termexec) only get
--- what ansiterm needs.  Verbatim material also decides the form around it:
+-- are passed through untouched.  Verbatim material also decides the form around it:
 -- a frame becomes frame*, \only/\alt with a mode lecturemode*, \uncover,
 -- \visible and \invisible their environment form.
 --
@@ -41,7 +50,8 @@ local VERSION = "2026-12-30"
 -- command line
 ----------------------------------------------------------------------------
 
-local opt = { check = false, report = true, quiet = false, rules = nil, chapter = nil }
+local opt = { check = false, report = true, quiet = false, rules = nil, chapter = nil,
+  project_rules = {} }
 local files = {}
 for _, a in ipairs(arg) do
   if a == "--check" then opt.check = true
@@ -49,12 +59,15 @@ for _, a in ipairs(arg) do
   elseif a == "--quiet" then opt.quiet = true
   elseif a:match("^%-%-chapter=") then
     opt.chapter = a:sub(11)
+  elseif a:match("^%-%-project%-rules=") then
+    opt.project_rules[#opt.project_rules + 1] = a:sub(17)
   elseif a:match("^%-%-rules=") then
     opt.rules = {}
     for r in a:sub(9):gmatch("[^,]+") do opt.rules[r] = true end
   elseif a == "--help" or a == "-h" then
     io.stdout:write("usage: texlua legacy-osglecture-rewrites.lua "
-      .. "[--check] [--rules=LIST] [--no-report] [--quiet] INPUT [OUTPUT]\n")
+      .. "[--check] [--rules=LIST] [--project-rules=FILE] [--no-report] [--quiet] "
+      .. "INPUT [OUTPUT]\n")
     os.exit(0)
   elseif a:sub(1, 2) == "--" then
     io.stderr:write("unknown option: " .. a .. "\n"); os.exit(2)
@@ -67,7 +80,8 @@ end
 
 if #files < 1 or (#files < 2 and not opt.check) or #files > 2 then
   die("usage: texlua legacy-osglecture-rewrites.lua "
-    .. "[--check] [--rules=LIST] [--no-report] [--quiet] INPUT [OUTPUT]", 2)
+    .. "[--check] [--rules=LIST] [--project-rules=FILE] [--no-report] [--quiet] "
+    .. "INPUT [OUTPUT]", 2)
 end
 
 local input, output = files[1], files[2]
@@ -100,20 +114,70 @@ end
 
 local VERBATIM_ENVS = {
   "minted", "lstlisting", "verbatim", "Verbatim", "semiverbatim",
-  "terminal", "termexec", "termexec*",
+  -- the transcripts the tool writes: needed again for the final brace check
+  "ansiterm", "ansitermexec",
 }
+
+-- Project rules (--project-rules=FILE): a Lua file returning a table with
+-- the optional fields
+--   verbatim  list of environments whose body is passed through untouched
+--             (the project's own transcript or code environments)
+--   setup     function(api), called once before rewriting; it adds rules to
+--             api.H (commands), api.E (environments) and the tables
+--             api.REPORT_ONLY, api.REPORT_ENV, api.STYLED, api.GUARDED,
+--             api.SWITCH, api.VERB_BEGIN, and may inspect api.text (the
+--             masked source) to report file-wide findings with api.note.
+-- The helpers in api are the ones the built-in rules use.
+local project_rules = {}
+for _, file in ipairs(opt.project_rules) do
+  local chunk, err = loadfile(file)
+  if not chunk then die("cannot load project rules " .. file .. ": " .. err) end
+  local ok, rules = pcall(chunk)
+  if not ok or type(rules) ~= "table" then
+    die("project rules " .. file .. " must return a table" .. (ok and "" or (": " .. rules)))
+  end
+  rules.file = file
+  project_rules[#project_rules + 1] = rules
+  for _, env in ipairs(rules.verbatim or {}) do VERBATIM_ENVS[#VERBATIM_ENVS + 1] = env end
+end
 
 local function escape_pattern(s) return (s:gsub("%p", "%%%0")) end
 
+-- Whether a line prefix contains an unescaped %.
+local function commented(prefix)
+  local pos = 1
+  while true do
+    local s = prefix:find("%%", pos)
+    if not s then return false end
+    local bs, k = 0, s - 1
+    while k >= 1 and prefix:sub(k, k) == "\\" do bs = bs + 1; k = k - 1 end
+    if bs % 2 == 0 then return true end
+    pos = s + 1
+  end
+end
+
 local function mask_all(text)
-  -- 1. verbatim environment bodies (the \begin/\end lines stay visible)
+  -- 1. verbatim environment bodies (the \begin/\end lines stay visible);
+  -- a \begin behind a % on its line is commented out and left to step 3
   for _, env in ipairs(VERBATIM_ENVS) do
     local e = escape_pattern(env)
-    text = text:gsub("(\\begin{" .. e .. "}[^\n]*\n)(.-)(\\end{" .. e .. "})",
-      function(b, body, en)
-        if body == "" then return b .. en end
-        return b .. mask(body) .. en
-      end)
+    local out, pos = {}, 1
+    while true do
+      local b, b2 = text:find("\\begin{" .. e .. "}[^\n]*\n", pos)
+      if not b then out[#out + 1] = text:sub(pos); break end
+      local ls = b
+      while ls > 1 and text:sub(ls - 1, ls - 1) ~= "\n" do ls = ls - 1 end
+      local en, en2 = text:find("\\end{" .. e .. "}", b2 + 1)
+      if commented(text:sub(ls, b - 1)) or not en then
+        out[#out + 1] = text:sub(pos, b2); pos = b2 + 1
+      else
+        out[#out + 1] = text:sub(pos, b2)
+        if en > b2 + 1 then out[#out + 1] = mask(text:sub(b2 + 1, en - 1)) end
+        out[#out + 1] = text:sub(en, en2)
+        pos = en2 + 1
+      end
+    end
+    text = table.concat(out)
   end
   -- 2. \verb<delim>...<delim>
   text = text:gsub("\\verb%*?(%p)(.-)%1", function(d, body)
@@ -207,13 +271,6 @@ local function in_litlist(pos)
     if pos > r[1] and pos < r[2] then return true end
   end
   return false
-end
-
--- paths into the legacy include directory: the new project has Include/,
--- and the difference in case breaks the build on case-sensitive systems
-for pos in text:gmatch("()%.%./include/") do
-  note(pos, "path ../include/",
-    "the project directory is Include/ (case matters on Linux); adjust the path")
 end
 
 -- commands that carried a mode specification but are left for
@@ -396,16 +453,15 @@ for _, n in ipairs { "tiny", "scriptsize", "footnotesize", "small",
 local GUARDED = {
   vspace = "sm", hspace = "sm", footnote = "om",
   index = "m", label = "m", pagebreak = "o",
-  includegraphics = "om", VersionWarning = "", lineellipsis = "",
+  includegraphics = "om",
 }
 
 -- styling commands: with a mode they mean "styled here, plain elsewhere".
 -- These are not rewritten; the project setup declares them overlay-aware.
 local STYLED = {
   textbf = "m", emph = "m", textit = "m", alert = "m", structure = "m",
-  stress = "m", sbf = "s m", uline = "m", outline = "m", crossout = "m",
-  textcolor = "m m", follows = "", lfollows = "", CircSymb = "o m",
-  rusteditor = "o m",
+  stress = "m", sbf = "s m", uline = "m", outline = "m",
+  textcolor = "m m", follows = "", lfollows = "",
 }
 
 local REPORT_ONLY = {
@@ -414,7 +470,6 @@ local REPORT_ONLY = {
   dictum = { "\\dictum", "KOMA-Script only; guard with \\lecturemode<longform>" },
   includeChapterNo = { "\\includeChapterNo",
     "combined script; replaced by osgdocmk series/integration units (\\includeunit)" },
-  buildfrom = { "\\buildfrom", "legacy osgcode build helper; no counterpart" },
   againframe = { "\\againframe", "kept; check that the frame label still exists" },
   xrefchap = { "\\xrefchap",
     "reference to a unit: use \\olref[<unit>]{<label of its heading>}" },
@@ -423,16 +478,8 @@ local REPORT_ONLY = {
       .. "\\olpageref or \\olautoref, decide per use" },
   xrefdist = { "\\xrefdist",
     "'on page N unless on this page': no counterpart; consider varioref or \\olpageref" },
-  xreflstname = { "\\xreflstname",
-    "name of a listing: \\olnameref once the listing carries a label" },
-  keywordindex = { "\\keywordindex", "project macro; keep in the project setup" },
-  persindex = { "\\persindex", "project macro; keep in the project setup" },
-  dindex = { "\\dindex", "project macro; keep in the project setup" },
-  gistid = { "\\gistid", "legacy osggists; use a gist:/github: locator in \\osglistinginput" },
   lstinline = { "\\lstinline",
     "listings inline code; load listings in the project setup or use \\mintinline" },
-  rustplayground = { "\\rustplayground",
-    "legacy playground link; use link=... on the listing" },
   tucurl = { "\\tucurl", "legacy metadata; set in the project configuration" },
   lehrveranstaltung = { "\\lehrveranstaltung", "use \\course<mode>[short]{long}" },
   SetGlobalClassOptions = { "\\SetGlobalClassOptions",
@@ -441,14 +488,6 @@ local REPORT_ONLY = {
 
 local REPORT_ENV = {
   columns = "beamer columns: use twocolumns, or keep if the profile provides it",
-  tearout = "torn-paper box around arbitrary content: only a single listing "
-    .. "inside is rewritten (style=paper); otherwise bind a styled block in the project setup",
-  codeeditor = "legacy editor box around arbitrary content; use osglisting[style=editor] "
-    .. "when the body is plain source",
-  task = "project theorem; declare with osgstyler (NewOsgStyledEnvironment) in the project setup",
-  chapabstract = "project box; declare with osgstyler in the project setup",
-  lessonslearned = "project box; declare with osgstyler in the project setup",
-  borrowrules = "chapter-local environment",
   subfigure = "kept; needs subcaption in the project setup",
   wrapfigure = "kept; rarely survives a change of text width",
 }
@@ -503,7 +542,7 @@ end
 local VERB_BEGIN = {}
 for _, n in ipairs {
   "minted", "lstlisting", "verbatim", "Verbatim", "semiverbatim",
-  "terminal", "termexec", "termexec*", "ansiterm", "ansitermexec",
+  "ansiterm", "ansitermexec",
   "lecturemode*", "onlyenv", "uncoverenv", "visibleenv", "invisibleenv",
 } do VERB_BEGIN[n] = true end
 
@@ -698,13 +737,6 @@ H.subsection = sectioning("subsection")
 H.subsubsection = sectioning("subsubsection")
 H.chapter = sectioning("chapter")
 
--- \pipar: paragraph break inside the prose list
-function H.pipar(s, i, base)
-  if not enabled("modes") then return nil end
-  count("\\pipar -> \\prespar")
-  return "\\prespar", i
-end
-
 -- \centerpic<mode>[w_pres,w_art]{file}
 function H.centerpic(s, i, base)
   if not enabled("figures") then return nil end
@@ -727,47 +759,8 @@ function H.centerpic(s, i, base)
   return wrap_mode(mode, body), e
 end
 
--- \qr*<mode>[category]{url}{text}[offset]
-local function qr(target)
-  return function(s, i, base)
-    if not enabled("semcat") then return nil end
-    local args, e = parse(s, i, "saomm")
-    if not args then
-      note(base + i, "\\qr without both mandatory arguments", "rewrite by hand")
-      return nil
-    end
-    local off, e2 = balanced(s, s:match("^[ \t]*()", e), "[", "]")
-    local mode = args[2] and pure_mode(args[2])
-    if args[2] and not mode then
-      note(base + i, "\\qr with an overlay specification", "rewrite by hand")
-      return nil
-    end
-    -- the legacy default was <article>
-    mode = mode or "longform"
-    count("\\qr -> \\" .. target)
-    local out = "\\" .. target .. (mode ~= "all" and ("<" .. mode .. ">") or "")
-      .. (args[1] and "*" or "")
-      .. (args[3] and ("[" .. trim(args[3]) .. "]") or "")
-      .. "{" .. args[4] .. "}{" .. rewrite(args[5], base + i) .. "}"
-    if off then out = out .. "[" .. off .. "]"; e = e2 end
-    return out, e
-  end
-end
-H.qr = qr("SemCatQR")
-H.qrr = qr("SemCatQRRedirect")
-
-function H.OsgDefineCategory(s, i, base)
-  if not enabled("semcat") then return nil end
-  local args, e = parse(s, i, "smm")
-  if not args then return nil end
-  count("\\OsgDefineCategory -> \\SemCatDefine")
-  -- the legacy block marking (catbar) was a margin bar, not a box
-  return "\\SemCatDefine" .. (args[1] and "*" or "") .. "{" .. args[2]
-    .. "}[color=" .. args[3] .. ", style=bar]", e
-end
-
 -- listings
-local LEGACY_LISTING_KEYS = { pre = true, post = true, figure = true, fail = true }
+local LEGACY_LISTING_KEYS = { pre = true, post = true, figure = true }
 
 local function listing_options(optstring, extra, pos, base)
   local keep = {}
@@ -791,29 +784,6 @@ local function listing_options(optstring, extra, pos, base)
   end
   if #keep == 0 then return "" end
   return "[" .. table.concat(keep, ", ") .. "]"
-end
-
-function H.rusteditor(s, i, base)
-  if not enabled("listings") then return nil end
-  local args, e = parse(s, i, "saom")
-  if not args then return nil end
-  local mode = args[2] and pure_mode(args[2]) or "all"
-  if args[2] and not mode then
-    note(base + i, "\\rusteditor with an overlay specification", "rewrite by hand")
-    return nil
-  end
-  if args[1] then
-    note(base + i, "\\rusteditor* (floating listing)",
-      "rewritten without the float; wrap in figure if it must float")
-  end
-  local label, e2 = balanced(s, e, "[", "]")
-  local file = trim(args[4])
-  local out = "\\osglistinginput"
-    .. listing_options(args[3], { "style=editor", "title={" .. file .. "}" }, i, base)
-    .. "{rust}{code/" .. file .. "}"
-  if label then out = out .. "\\label{" .. label .. "}"; e = e2 end
-  count("\\rusteditor -> \\osglistinginput[style=editor]")
-  return wrap_mode(mode, out), e
 end
 
 function H.inputminted(s, i, base)
@@ -1005,157 +975,6 @@ E.description = list_options
 E.itemize = list_options
 E.enumerate = list_options
 
-local PRESITEMIZE_KEYS = { language = true, punctuation = true, whitespace = true }
-
-function E.presitemize(s, i, base)
-  local o, e = balanced(s, i, "[", "]")
-  if not o or o:find("\1", 1, true) then return nil end
-  local keep = {}
-  for _, it in ipairs(split_keys(o)) do
-    if PRESITEMIZE_KEYS[key_of(it)] then keep[#keep + 1] = it
-    else
-      note(base + i, "presitemize option '" .. it .. "' dropped",
-        "enumitem option of the legacy list; the osglecture presitemize only "
-          .. "knows language, punctuation and whitespace")
-    end
-  end
-  if #keep == #split_keys(o) then return nil end
-  count("presitemize: legacy enumitem options removed")
-  return "\\begin{presitemize}" .. (#keep > 0 and ("[" .. table.concat(keep, ",") .. "]") or ""), e
-end
-
--- artfigure / arttable
-local function float_env(kind)
-  return function(s, i, base, env)
-    if not enabled("figures") then return nil end
-    local star = env:sub(-1) == "*"
-    local name = star and env:sub(1, -2) or env
-    local args, p = parse(s, i, "s-+o")
-    star = star or args[1]
-    local caption, label
-    local cl, p2 = parse(s, p, "mm")
-    if cl then caption, label, p = cl[1], cl[2], p2 end
-    local bs, be, after = env_body(s, p, env)
-    if not bs then
-      note(base + i, "unterminated " .. env, "rewrite by hand"); return nil
-    end
-    local body = rewrite(s:sub(bs, be), base + bs)
-    local placement = star and "H" or (args[4] and trim(args[4]) ~= "" and trim(args[4]) or "htb")
-    local cap, moved = "", ""
-    if caption then
-      -- a QR code cannot live inside \caption (it contains paragraphs);
-      -- it is moved behind the caption
-      while true do
-        local b, name, a = caption:match("()\\(qrr?)()%f[%A]")
-        if not b then break end
-        local replacement, e = H[name](caption, a, base + i)
-        if not replacement then break end
-        moved = moved .. "\n  " .. replacement
-        caption = caption:sub(1, b - 1) .. caption:sub(e)
-        count("QR code moved out of a caption")
-      end
-      cap = "\\caption{" .. rewrite(caption, base + i) .. "}"
-      if label and trim(label) ~= "" then cap = cap .. "\\label{" .. trim(label) .. "}" end
-      -- '-' meant: no caption on slides
-      if args[2] then cap = "\\lecturemode<longform>{" .. cap .. "}" end
-      cap = cap .. moved
-    else
-      note(base + i, env .. " without caption/label arguments", "check the result")
-    end
-    count(name .. " -> " .. kind)
-    local out
-    if kind == "figure" then
-      out = "\\begin{figure}[" .. placement .. "]\n  \\centering" .. body
-      if cap ~= "" then out = out:gsub("%s*$", "") .. "\n  " .. cap .. "\n" end
-      out = out .. "\\end{figure}"
-    else
-      out = "\\begin{table}[" .. placement .. "]\n  \\centering"
-      if cap ~= "" then out = out .. "\n  " .. cap end
-      out = out .. body .. "\\end{table}"
-    end
-    return out, after
-  end
-end
-E.artfigure = float_env("figure")
-E["artfigure*"] = E.artfigure
-E.arttable = float_env("table")
-E["arttable*"] = E.arttable
-
--- semcat
-function E.catbar(s, i, base, env)
-  if not enabled("semcat") then return nil end
-  local args, p = parse(s, i, "sam")
-  if not args then return nil end
-  local bs, be, after = env_body(s, p, env)
-  if not bs then return nil end
-  if args[1] or (args[2] and not pure_mode(args[2])) then
-    note(base + i, "catbar with star or overlay specification", "check the result")
-  end
-  local mode = args[2] and pure_mode(args[2]) or "longform"
-  count("catbar -> SemCatMark")
-  local out = "\\begin{SemCatMark}[category=" .. trim(args[3]) .. "]"
-    .. rewrite(s:sub(bs, be), base + bs) .. "\\end{SemCatMark}"
-  -- the legacy bar only existed in the script; SemCatMark is mode-agnostic
-  if mode ~= "longform" and mode ~= "all" then out = wrap_mode(mode, out) end
-  return out, after
-end
-
-function E.catbox(s, i, base, env)
-  if not enabled("semcat") then return nil end
-  local args, p = parse(s, i, "saom")
-  if not args then
-    note(base + i, "catbox without title argument", "rewrite by hand"); return nil
-  end
-  local j = s:match("^[ \t]*()", p)
-  local place, p2 = balanced(s, j, "(", ")")
-  if place then p = p2 end
-  local extra, p3 = balanced(s, s:match("^[ \t]*()", p), "[", "]")
-  if extra then p = p3 end
-  local bs, be, after = env_body(s, p, env)
-  if not bs then return nil end
-  if args[1] or place then
-    note(base + i, "floating catbox (star / placement)",
-      "SemCatExplain floats on its own; placement dropped")
-  end
-  if extra and trim(extra) ~= "" then
-    note(base + i, "catbox with tcolorbox options", "options dropped: " .. trim(extra))
-  end
-  count("catbox -> SemCatExplain")
-  local category = args[3] and trim(args[3]) or "B"
-  return "\\begin{SemCatExplain}[category=" .. category .. "]{"
-    .. rewrite(args[4], base + i) .. "}" .. rewrite(s:sub(bs, be), base + bs)
-    .. "\\end{SemCatExplain}", after
-end
-
--- A catbox wrapped in a float: SemCatExplain floats on its own, and a
--- float inside a float is an error ("Not in outer par mode").
-function E.figure(s, i, base, env)
-  if not enabled("semcat") then return nil end
-  local o, p = balanced(s, i, "[", "]")
-  p = p or i
-  local bs, be, after = env_body(s, p, env)
-  if not bs then return nil end
-  local body = s:sub(bs, be)
-  -- \label next to the box (before or after it) belonged to the figure
-  local labels = {}
-  local inner = trim(body:gsub("\\label%s*(%b{})", function(l)
-    labels[#labels + 1] = l; return ""
-  end))
-  if inner:match("^\\begin{catbox}") and inner:match("\\end{catbox}$")
-     and select(2, inner:gsub("\\begin{catbox}", "")) == 1 then
-    count("figure around a single catbox removed")
-    local out = rewrite(inner, base + bs)
-    if #labels > 0 then
-      note(base + i, "\\label of a figure around a catbox",
-        "kept behind SemCatExplain; it refers to the counter stepped last, not to the "
-          .. "box, until SemCatExplain takes a label")
-      for _, l in ipairs(labels) do out = out .. "\n\\label" .. l end
-    end
-    return out, after
-  end
-  return nil
-end
-
 -- bibliography: the osgbeamerbib reading list
 -- \bibprolog -> \litgroup, \bibitem -> \litentry, \bibcomment -> \litcomment.
 -- Renamed one by one, so that the other rules still apply inside the list.
@@ -1184,42 +1003,6 @@ function H.PrintBibliography(s, i, base)
   return "\\printbibliography", i
 end
 
--- terminals
-
--- Text in a terminal written for Verbatim with commandchars=\\\{\}: TeX
--- commands become escapeinside segments of ansiterm, \{ \} \<space> etc. the
--- character itself, bare braces (grouping) vanish.  The delimiter is a
--- character the text does not contain.  nil when a command spans a line.
-local function tex_escapes(text)
-  local delim
-  for _, c in ipairs { "@", "|", "!", "`" } do
-    if not text:find(c, 1, true) then delim = c; break end
-  end
-  if not delim then return nil end
-  local out, i = {}, 1
-  while i <= #text do
-    local c = text:sub(i, i)
-    if c == "\\" then
-      local name = text:match("^\\(%a+)", i)
-      if name then
-        local j = i + 1 + #name
-        while text:sub(j, j) == "{" do
-          local _, e = balanced(text, j, "{", "}")
-          if not e then return nil end
-          j = e
-        end
-        local segment = text:sub(i, j - 1)
-        if segment:find("\n") then return nil end
-        out[#out + 1] = delim .. segment .. delim; i = j
-      else
-        out[#out + 1] = text:sub(i + 1, i + 1); i = i + 2
-      end
-    elseif c == "{" or c == "}" then i = i + 1
-    else out[#out + 1] = c; i = i + 1 end
-  end
-  return table.concat(out), delim
-end
-
 -- fancyvrb rejects material after \end{...} on the same line
 local function own_line(s, after)
   if rest_of_line(s, after) then
@@ -1229,106 +1012,6 @@ local function own_line(s, after)
   return ""
 end
 
-function E.terminal(s, i, base, env)
-  if not enabled("terminals") then return nil end
-  local bs, be, after = env_body(s, i, env)
-  if not bs then return nil end
-  local raw = unmask(s:sub(bs, be))
-  local options, content = {}, raw
-  -- a Verbatim inside the terminal (for its options): unwrapped
-  local vopts, inner = raw:match("^%s*\\begin{Verbatim}(%b[])[^\n]*\n(.-)\\end{Verbatim}%s*$")
-  if not vopts then
-    inner = raw:match("^%s*\\begin{Verbatim}[^\n]*\n(.-)\\end{Verbatim}%s*$")
-  end
-  if inner then
-    count("terminal: inner Verbatim unwrapped")
-    content = "\n" .. inner
-    local escape = false
-    for _, it in ipairs(vopts and split_keys(vopts:sub(2, -2)) or {}) do
-      local k = key_of(it)
-      if k == "commandchars" then escape = true
-      elseif k ~= "gobble" then
-        note(base + i, "terminal: Verbatim option '" .. k .. "' dropped",
-          "ansiterm lays out the transcript itself (font size: fontsize=...)")
-      end
-    end
-    if escape then
-      local converted, delim = tex_escapes(inner)
-      if converted then
-        count("terminal: commandchars -> escapeinside")
-        options[#options + 1] = "escapeinside=" .. delim .. delim
-        content = "\n" .. converted
-      else
-        note(base + i, "terminal with commandchars",
-          "TeX commands not converted (a command spans a line, or no free delimiter); "
-            .. "mark them with escapeinside by hand")
-      end
-    end
-  end
-  count("terminal -> ansiterm")
-  -- ansiterm currently needs its optional argument: without the brackets
-  -- fancyvrb takes the first body line for trailing material of \begin
-  return "\\begin{ansiterm}[" .. table.concat(options, ",") .. "]" .. mask(content)
-    .. "\\end{ansiterm}" .. own_line(s, after), after
-end
-
--- robExt read the termexec body as tokens: TeX comments vanished, line
--- ends were spaces and ^^J the only line break.  ansitermexec hands its
--- body to the shell line by line, so ^^J becomes the line end and lines
--- that were joined are joined here.
-local function termexec_script(raw)
-  local lines = {}
-  for line in (raw .. "\n"):gmatch("(.-)\n") do
-    if not line:match("^%s*%%") then
-      lines[#lines + 1] = (line:gsub("([^\\])%%.*$", "%1"))
-    end
-  end
-  local last = raw:match("\n([ \t]*)$") or ""
-  local indent = raw:match("\n([ \t]*)%S") or ""
-  local commands = {}
-  for piece in (table.concat(lines, "\n") .. "^^J"):gmatch("(.-)%^%^J") do
-    local command = trim(piece:gsub("%s*\n%s*", " "))
-    if command ~= "" then commands[#commands + 1] = indent .. command end
-  end
-  return "\n" .. table.concat(commands, "\n") .. "\n" .. last
-end
-
-local function termexec(s, i, base, env)
-  if not enabled("terminals") then return nil end
-  local o, p = balanced(s, i, "[", "]")
-  p = p or i
-  local bs, be, after = env_body(s, p, env)
-  if not bs then return nil end
-  local keep, cwd = {}, nil
-  if o and o:find("\1", 1, true) then
-    note(base + i, "termexec options containing a comment", "environment left unchanged")
-    return nil
-  end
-  if o then
-    for _, it in ipairs(split_keys(o)) do
-      local k, v = it:match("^%s*([%w-]+)%s*=%s*(.-)%s*$")
-      if k == "last" then keep[#keep + 1] = "lines={-" .. v .. "}"
-      elseif k == "first" then keep[#keep + 1] = "lines={" .. v .. "-}"
-      elseif k == "range" or k == "lines" or k == "linerange" then keep[#keep + 1] = "lines={" .. v:gsub("^{(.*)}$", "%1") .. "}"
-      elseif k == "codedir" then cwd = v:gsub("^{(.*)}$", "%1"):gsub("^%./", "")
-      else
-        note(base + i, "termexec key '" .. (k or it) .. "' dropped",
-          "legacy osgcode key without counterpart in ansitermexec")
-      end
-    end
-  end
-  -- the legacy default was codedir=./code
-  table.insert(keep, 1, "cwd=" .. (cwd or "code"))
-  if env == "termexec*" then
-    note(base + i, "termexec* (unbreakable)", "rewritten as ansitermexec; check page breaks")
-  end
-  local raw = unmask(s:sub(bs, be))
-  local script = termexec_script(raw)
-  if script ~= raw then count("termexec: ^^J, joined lines and comments -> shell lines") end
-  count("termexec -> ansitermexec")
-  return "\\begin{ansitermexec}[" .. table.concat(keep, ", ") .. "]"
-    .. mask(script) .. "\\end{ansitermexec}" .. own_line(s, after), after
-end
 -- the other fancyvrb environments: only the material after \end moves
 local function fancyvrb_env(s, i, base, env)
   local bs, be, after = env_body(s, i, env)
@@ -1339,29 +1022,134 @@ end
 E.Verbatim = fancyvrb_env
 E.semiverbatim = fancyvrb_env
 
-E.termexec = termexec
-E["termexec*"] = termexec
+-- Masked comments taken out of a body, each again on a line of its own
+-- with the body's indentation.
+local function comment_lines(comments, lead)
+  local indent = (lead or ""):match("([ \t]*)$") or ""
+  local out = {}
+  for _, c in ipairs(comments) do
+    out[#out + 1] = "\n" .. indent .. c:gsub("\n+$", "")
+  end
+  return table.concat(out)
+end
 
--- tearout around exactly one listing -> style=paper
+-- Keys of the legacy codeeditor box ([title=..,lang=..,fail]{link}) as
+-- osglistings keys.  listing_lang is the language of the one listing the
+-- box held (nil for arbitrary content): the icon then follows it, and a
+-- differing lang= is noted; for arbitrary content lang= becomes language=.
+local function codeeditor_keys(o, link, listing_lang, i, base)
+  local extra = { "style=editor" }
+  for _, it in ipairs(split_keys(o or "")) do
+    local k = key_of(it)
+    local v = trim(it:match("=(.*)$") or "")
+    if k == "title" then
+      extra[#extra + 1] = "title={" .. v:gsub("^{(.*)}$", "%1") .. "}"
+    elseif k == "fail" then extra[#extra + 1] = "fail"
+    elseif k == "lang" then
+      if listing_lang then
+        if v ~= "" and v ~= "none" and v ~= listing_lang then
+          note(base + i, "codeeditor lang=" .. v .. " differs from the listing language "
+            .. listing_lang, "the icon now follows the listing language")
+        end
+      elseif v ~= "" and v ~= "none" then
+        extra[#extra + 1] = "language=" .. v
+      end
+    elseif k ~= "" then
+      note(base + i, "codeeditor key '" .. k .. "' dropped", "no counterpart in osglistings")
+    end
+  end
+  link = trim(link)
+  if link:match("^https?:") then extra[#extra + 1] = "link={" .. link .. "}"
+  elseif link ~= "" then
+    note(base + i, "codeeditor link '" .. link .. "' is not a URL", "dropped")
+  end
+  return extra
+end
+
+-- Options of the legacy tearout box: [leporello] punches sprocket holes.
+local function tearout_keys(o, i, base)
+  local extra = { "style=paper" }
+  for _, it in ipairs(split_keys(o or "")) do
+    local k = trim(it)
+    if k == "leporello" then extra[#extra + 1] = "paper-holes"
+    elseif k ~= "" then
+      note(base + i, "tearout option '" .. k .. "' dropped", "no counterpart in osglistings")
+    end
+  end
+  return extra
+end
+
+-- The body of a legacy box when it is exactly one \inputminted (comments
+-- aside): its arguments, the comments and the leading white space.
+local function single_inputminted(body)
+  local comments = {}
+  local plain = body:gsub("\1%d+\2\n*", function(c) comments[#comments + 1] = c; return "" end)
+  local lead, cmd, rest = plain:match("^(%s*)\\(%a+)(.*)$")
+  if cmd ~= "inputminted" then return nil end
+  local args, e = parse(rest, 1, "omm")
+  if not args or trim(rest:sub(e)) ~= "" then return nil end
+  return args, comments, lead
+end
+
+-- A legacy box around arbitrary content -> osglistingbox with the same
+-- look; the body is rewritten as usual.
+local function to_listingbox(extra, body, base, bs)
+  return "\\begin{osglistingbox}[" .. table.concat(extra, ", ") .. "]"
+    .. rewrite(body, base + bs) .. "\\end{osglistingbox}"
+end
+
+-- \begin{codeeditor}[title=..,lang=..,fail]{link}: around one \inputminted
+-- it becomes one \osglistinginput[style=editor] (comments in the body
+-- follow the listing), around anything else an osglistingbox[style=editor].
+function E.codeeditor(s, i, base, env)
+  if not enabled("listings") then return nil end
+  local o, p = balanced(s, i, "[", "]")
+  p = p or i
+  local link, p2 = balanced(s, p, "{", "}")
+  if not link then return nil end
+  local bs, be, after = env_body(s, p2, env)
+  if not bs then return nil end
+  if o and o:find("\1", 1, true) then
+    note(base + i, "codeeditor with a comment in its options", "rewrite by hand")
+    return nil
+  end
+  local body = s:sub(bs, be)
+  local args, comments, lead = single_inputminted(body)
+  if args then
+    local extra = codeeditor_keys(o, link, trim(args[2]), i, base)
+    count("codeeditor{\\inputminted} -> \\osglistinginput[style=editor]")
+    return "\\osglistinginput" .. listing_options(args[1], extra, i, base)
+      .. "{" .. args[2] .. "}{" .. args[3] .. "}" .. comment_lines(comments, lead), after
+  end
+  count("codeeditor -> osglistingbox[style=editor]")
+  return to_listingbox(codeeditor_keys(o, link, nil, i, base), body, base, bs), after
+end
+
+-- \begin{tearout}[leporello]: around one \inputminted it becomes one
+-- \osglistinginput[style=paper], around anything else an
+-- osglistingbox[style=paper].  The legacy paper colour \ctearoutbg is the
+-- osglistings key paper-color, set once in the project setup.
 function E.tearout(s, i, base, env)
   if not enabled("listings") then return nil end
   local o, p = balanced(s, i, "[", "]")
   p = p or i
   local bs, be, after = env_body(s, p, env)
   if not bs then return nil end
-  local body = s:sub(bs, be)
-  local lead, cmd, rest = body:match("^(%s*)\\(%a+)(.*)$")
-  if cmd == "inputminted" then
-    local args, e = parse(rest, 1, "omm")
-    if args and trim(rest:sub(e)) == "" then
-      count("tearout{\\inputminted} -> \\osglistinginput[style=paper]")
-      return "\\osglistinginput" .. listing_options(args[1], { "style=paper" }, i, base)
-        .. "{" .. args[2] .. "}{" .. args[3] .. "}", after
-    end
+  if o and o:find("\1", 1, true) then
+    note(base + i, "tearout with a comment in its options", "rewrite by hand")
+    return nil
   end
-  note(base + i, "tearout", REPORT_ENV.tearout)
-  return "\\begin{tearout}" .. (o and ("[" .. o .. "]") or "")
-    .. rewrite(body, base + bs) .. "\\end{tearout}", after
+  local body = s:sub(bs, be)
+  local extra = tearout_keys(o, i, base)
+  local args, comments, lead = single_inputminted(body)
+  if args then
+    count("tearout{\\inputminted} -> \\osglistinginput[style=paper]")
+    return "\\osglistinginput" .. listing_options(args[1], extra, i, base)
+      .. "{" .. args[2] .. "}{" .. args[3] .. "}" .. comment_lines(comments, lead), after
+  end
+  count("tearout -> osglistingbox[style=paper]")
+  count("tearout: set \\OsgListingsSetup{paper-color=...} for the legacy \\ctearoutbg colour")
+  return to_listingbox(extra, body, base, bs), after
 end
 
 ----------------------------------------------------------------------------
@@ -1441,7 +1229,7 @@ function rewrite(s, base)
         if env then
           local handler = E[env]
           if handler then replacement, e = handler(s, p, base, env) end
-          if not replacement and REPORT_ENV[env] and env ~= "tearout" then
+          if not replacement and REPORT_ENV[env] then
             note(base + b, env, REPORT_ENV[env])
           end
           if not replacement and enabled("modes") then
@@ -1484,6 +1272,29 @@ function rewrite(s, base)
 end
 
 ----------------------------------------------------------------------------
+-- project rules
+----------------------------------------------------------------------------
+
+local api = {
+  H = H, E = E, REPORT_ONLY = REPORT_ONLY, REPORT_ENV = REPORT_ENV,
+  STYLED = STYLED, GUARDED = GUARDED, SWITCH = SWITCH, VERB_BEGIN = VERB_BEGIN,
+  text = text, masked = masked, mask = mask, unmask = unmask,
+  enabled = enabled, count = count, note = note, line_of = line_of,
+  skip_ws = skip_ws, balanced = balanced, angle = angle, parse = parse,
+  trim = trim, split_keys = split_keys, key_of = key_of, env_body = env_body,
+  pure_mode = pure_mode, wrap_mode = wrap_mode, rewrite = rewrite,
+  has_verbatim = has_verbatim, rest_of_line = rest_of_line, own_line = own_line,
+  env_form = env_form, listing_options = listing_options,
+  comment_lines = comment_lines,
+}
+for _, rules in ipairs(project_rules) do
+  if rules.setup then
+    local ok, err = pcall(rules.setup, api)
+    if not ok then die("project rules " .. rules.file .. ": " .. tostring(err)) end
+  end
+end
+
+----------------------------------------------------------------------------
 -- run
 ----------------------------------------------------------------------------
 
@@ -1519,7 +1330,7 @@ if not opt.quiet then
   if #names > 0 then
     table.sort(names)
     w("\nProject setup: these commands carried a mode specification and were kept.\n")
-    w("Declare them once (e.g. in Include/all-setup.tex):\n")
+    w("Declare them once in the project setup:\n")
     for _, n in ipairs(names) do
       local sig = aware[n]
       w("  \\MakeOverlayAwareCommand", sig ~= "" and ("[arguments={" .. sig .. "}]") or "",

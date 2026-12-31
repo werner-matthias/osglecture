@@ -1,0 +1,17 @@
+\begin{frame*}
+\frametitle{Tearout}
+  \osglistinginput[style=paper, linenos]{text}{code/out.txt}
+  \begin{osglistingbox}[style=paper, paper-holes]
+    Ausgabe von \verb|cargo run|:
+    \begin{minted}{text}
+    Hello, world!
+    \end{minted}
+    \olref{sec:x}
+  \end{osglistingbox}
+  \begin{osglistingbox}[style=paper]
+    \textbf{Hinweis} mit \code{x}
+  \end{osglistingbox}
+  \begin{osglistingbox}[style=paper]
+    Text
+  \end{osglistingbox}
+\end{frame*}
