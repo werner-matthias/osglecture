@@ -1,0 +1,16 @@
+This is a generated file for the l3build validation system.
+Don't change this file in any respect.
+verbatim-body-done
+lang=0, fail=0, holes=0
+editor-language-fail-done
+lang=1, fail=1, holes=0
+nested-listings-done: boxes=4
+lang=2, fail=1, holes=0
+plain-no-language-done
+lang=0, fail=0, holes=0
+paper-holes-done
+paper-color={rgb}{1,0,0}
+lang=0, fail=0, holes=1
+paper-default-done
+paper-color={gray}{1}
+lang=0, fail=0, holes=0

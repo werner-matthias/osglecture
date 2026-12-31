@@ -132,12 +132,14 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
   schlichter Rahmen), @3 (\glqq Druckerpapier\grqq{} mit gerissener Kante,
   ohne Kopfzeile) und @4 (ein \glqq Editorfenster\grqq{} mit Titelzeile,
   Sprachsymbol und, falls @5 gesetzt ist, einem Bearbeiten-Symbol). Der
-  Stil @3 unterstützt keinen Seitenumbruch innerhalb der Box.}{The @1 key
-  chooses between three looks: @2 (a plain frame), @3 (\glqq printer
-  paper\grqq{} with a torn edge, no title bar), and @4 (an \glqq editor
-  window\grqq{} with a title bar, a language badge, and, when @5 is set,
-  an edit-link icon). The @3 style does not support breaking across a page.}
+  Stil @3 unterstützt keinen Seitenumbruch innerhalb der Box. @6 setzt das
+  Listing ganz ohne Rahmen.}{The @1 key chooses between three looks: @2 (a
+  plain frame), @3 (\glqq printer paper\grqq{} with a torn edge, no title
+  bar), and @4 (an \glqq editor window\grqq{} with a title bar, a language
+  badge, and, when @5 is set, an edit-link icon). The @3 style does not
+  support breaking across a page. @6 sets the listing without any frame.}
   {\code{style}}{\code{plain}}{\code{paper}}{\code{editor}}{\code{link}}
+  {\code{style=none}}
 
 \ldeen*{Das Sprachsymbol oben links wählt @1: @2 (Voreinstellung) nimmt das
   Symbol der Sprache, @3 lässt es weg, jeder andere Wert wird selbst gesetzt.
@@ -154,6 +156,36 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 \begin{example}[code-only]
   \osglistinginput[style=editor, title={euclid.rs}, fail]
     {rust}{code/euclid-fail.rs}
+\end{example}
+
+\ldeen*{Denselben Rahmen um beliebigen Inhalt -- Text, mehrere Listings,
+  ein Terminal -- setzt die Umgebung @1 mit denselben Schlüsseln. Der
+  Rumpf wird nicht als Argument gelesen, Verbatim-Material bleibt darin
+  also möglich. Listings darin sind per Vorgabe rahmenlos und erben
+  Titel, Link und Symbole des Kastens nicht. Das Sprachsymbol bei @2 kommt aus @3. Für den Stil
+  \code{paper} wählt @4 die Papierfarbe (Voreinstellung: Hintergrund der
+  Palette), @5 stanzt einen Lochrand wie bei Endlospapier.}{The
+  environment @1 sets the same frame around arbitrary content -- text,
+  several listings, a terminal -- with the same keys. The body is not
+  read as an argument, so verbatim material stays possible inside.
+  Listings in it are frameless by default and do not inherit the box's
+  title, link or icons. The language icon for @2 comes from @3. For the \code{paper} style, @4
+  chooses the paper colour (default: the palette background), @5 punches
+  sprocket holes as on continuous-form paper.}
+  {\env{osglistingbox}}{\code{lang-icon=auto}}{\code{language}}
+  {\code{paper-color}}{\code{paper-holes}}
+
+\begin{example}[code-only]
+  \begin{osglistingbox}[style=paper, paper-color=yellow!15, paper-holes]
+    Ausgabe von \verb|cargo run|:
+    \begin{minted}{text}
+    Hello, world!
+    \end{minted}
+  \end{osglistingbox}
+
+  \begin{osglistingbox}[style=editor, title={main.rs}, language=rust, fail]
+    \inputminted{rust}{code/euclid-fail.rs}
+  \end{osglistingbox}
 \end{example}
 
 \subsection{\ldeen{Farbpalette}{Color Palette}}
@@ -529,7 +561,7 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 %<*package>
 \RequirePackage{xcolor}
 \RequirePackage{tikz}
-\usetikzlibrary{positioning,calc,shapes.geometric,decorations.pathreplacing,decorations.pathmorphing,fit}
+\usetikzlibrary{positioning,calc,shapes.geometric,decorations.pathreplacing,decorations.pathmorphing,decorations.markings,fit}
 \RequirePackage{tcolorbox}
 \tcbuselibrary{skins,breakable}
 \RequirePackage{fontawesome5}
@@ -1042,16 +1074,28 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
 \tl_new:N \l__osglistings_failicon_tl
 \tl_const:Nn \c__osglistings_none_tl { none }
 \tl_new:N \l__osglistings_marksescape_tl
+\tl_new:N \l__osglistings_boxlang_tl
+\tl_new:N \l__osglistings_papercolor_tl
+\bool_new:N \l__osglistings_paperholes_bool
 
 \keys_define:nn { osglistings }
   {
-    style .choices:nn = { plain, paper, editor }
+    style .choices:nn = { plain, paper, editor, none }
       { \tl_set:Nx \l__osglistings_style_tl { \l_keys_choice_tl } },
     title .tl_set:N = \l__osglistings_title_tl,
     lang-icon .tl_set:N = \l__osglistings_langicon_tl,
     fail .bool_set:N = \l__osglistings_fail_bool,
     fail .default:n = true,
     fail-icon .tl_set:N = \l__osglistings_failicon_tl,
+    % \ldeen{Nur für \env{osglistingbox}: Sprache, deren Symbol
+    %   \code{lang-icon=auto} zeigt; Listings nehmen sie aus ihrem
+    %   Argument.}{Only for \env{osglistingbox}: the language whose icon
+    %   \code{lang-icon=auto} shows; listings take it from their
+    %   argument.}
+    language .tl_set:N = \l__osglistings_boxlang_tl,
+    paper-color .tl_set:N = \l__osglistings_papercolor_tl,
+    paper-holes .bool_set:N = \l__osglistings_paperholes_bool,
+    paper-holes .default:n = true,
     link .tl_set:N = \l__osglistings_link_tl,
     link-display .choices:nn = { titlebar, label, none, qrcode }
       { \tl_set:Nx \l__osglistings_linkdisplay_tl { \l_keys_choice_tl } },
@@ -1118,6 +1162,7 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
   {
     style = plain, title = {}, lang-icon = auto, link = {},
     fail = false, fail-icon = \textcolor{red!60!black}{\faIcon{bomb}},
+    language = {}, paper-color = {}, paper-holes = false,
     link-display = titlebar, link-fallback = view, link-max-length = 0,
     palette = {}, tag = true,
     tag-name = osglistings/code, cache = true,
@@ -1203,17 +1248,17 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
     osglistings/paper/.style =
       {
         enhanced, breakable = false,
-        colframe = osglistings@color@background, colback = osglistings@color@background,
+        colframe = osglistings@color@paper, colback = osglistings@color@paper,
         boxrule = 0pt, left=4mm, right=3mm, top=3mm, bottom=3mm,
         boxsep = .5ex, fontupper = \osglistingsmonofont,
         frame~code =
           {
             \pgfmathsetseed{13}
-            \fill[very~thin, osglistings@color@background, draw=black!30!white,
+            \fill[very~thin, osglistings@color@paper, draw=black!30!white,
               decoration={random~steps,segment~length=3pt,amplitude=1pt,raise=2pt,
                 pre=lineto,post=lineto,pre~length=2pt,post~length=2pt},decorate]
               (interior.north~west) -- ++(0,2pt) -| (interior.north~east);
-            \fill[very~thin, osglistings@color@background, draw=black!30!white,
+            \fill[very~thin, osglistings@color@paper, draw=black!30!white,
               decoration={random~steps,segment~length=3pt,amplitude=1pt,raise=-2pt,
                 pre=lineto,post=lineto,pre~length=2pt,post~length=2pt},decorate]
               (interior.south~west) -- ++(0,-2pt) -| (interior.south~east);
@@ -1230,12 +1275,51 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
       },
   }
 
+% \ldeen{Papierfarbe des Stils \code{paper}: @1, sonst der Hintergrund
+%   der Palette.}{Paper colour of the \code{paper} style: @1, otherwise
+%   the palette background.}{\code{paper-color}}
+\cs_new_protected:Npn \__osglistings_paper_color:
+  {
+    \tl_if_empty:NTF \l__osglistings_papercolor_tl
+      { \colorlet { osglistings@color@paper } { osglistings@color@background } }
+      { \colorlet { osglistings@color@paper } { \l__osglistings_papercolor_tl } }
+  }
+% \ldeen{Lochrand wie bei Endlospapier: weiße Löcher in festem Abstand
+%   entlang beider Seitenkanten.}{Sprocket holes as on continuous-form
+%   paper: white holes at a fixed pitch along both side edges.}
+\cs_new_protected:Npn \__osglistings_overlay_holes:
+  {
+    \bool_if:NT \l__osglistings_paperholes_bool
+      {
+        \draw~decorate
+          [ decoration = { markings, raise = 5pt,
+              mark = between~positions~1.2pt~and~1~step~12pt~with
+                { \node [ circle, fill = white, draw = white, inner~sep = 1.8pt ] { }; } } ]
+          { (interior.north~west) -- (interior.south~west) };
+        \draw~decorate
+          [ decoration = { markings, raise = -5pt,
+              mark = between~positions~1.2pt~and~1~step~12pt~with
+                { \node [ circle, fill = white, draw = white, inner~sep = 1.8pt ] { }; } } ]
+          { (interior.north~east) -- (interior.south~east) };
+      }
+  }
 \cs_new_protected:Npn \__osglistings_box_begin:n #1
+  {
+    \tl_if_eq:NnF \l__osglistings_style_tl { none }
+      { \__osglistings_box_begin_framed:n {#1} }
+  }
+\cs_new_protected:Npn \__osglistings_box_begin_framed:n #1
   {
     \tl_if_eq:NnTF \l__osglistings_style_tl { paper }
       {
+        \__osglistings_paper_color:
         \begin{tcolorbox}[ osglistings/paper,
-          overlay = { \__osglistings_overlay_langicon:n {#1} \__osglistings_overlay_link: } ]
+          overlay =
+            {
+              \__osglistings_overlay_holes:
+              \__osglistings_overlay_langicon:n {#1}
+              \__osglistings_overlay_link:
+            } ]
       }
       {
         \tl_if_eq:NnTF \l__osglistings_style_tl { editor }
@@ -1252,7 +1336,11 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
       }
   }
 \cs_new_protected:Npn \__osglistings_box_end:
-  { \end{tcolorbox} \__osglistings_below_link: }
+  {
+    \tl_if_eq:NnF \l__osglistings_style_tl { none }
+      { \end{tcolorbox} }
+    \__osglistings_below_link:
+  }
 
 % \subsection{\ldeen{Remote-Quellen und Lua-Anbindung}{Remote sources and Lua bridge}}
 \ExplSyntaxOff
@@ -1634,6 +1722,41 @@ The package is loaded in the usual way using @1 and, in turn, loads (among other
   {
     \end{minted}
     \bool_if:NT \l__osglistings_tag_bool { \__osglistings_tag_struct_end: }
+    \__osglistings_box_end:
+    \group_end:
+  }
+
+% \ldeen{Derselbe Rahmen um beliebigen Inhalt. Der Rumpf wird nicht als
+%   Argument gelesen, Verbatim-Material (\cs{verb}, \env{minted},
+%   Terminals) bleibt darin also möglich. Text steht darin in der
+%   Dokumentschrift, nicht in der Listing-Schrift der Stile. Ein Struktur-Tag setzt die
+%   Umgebung nicht; ihr Inhalt wird wie sonst auch getaggt.}{The same
+%   frame around arbitrary content. The body is not read as an argument,
+%   so verbatim material (\cs{verb}, \env{minted}, terminals) stays
+%   possible inside. Text in it is set in the document font, not in the
+%   listing font of the styles. The environment sets no structure tag of
+%   its own; its content is tagged as anywhere else.}
+% \ldeen{Im Rumpf gelten die Schlüssel des Kastens nicht mehr: Listings
+%   darin sind per Vorgabe rahmenlos (@1) und ohne Titel, Link oder
+%   Symbole; eigene Schlüssel eines Listings gehen vor.}{Inside the body
+%   the keys of the box no longer apply: listings in it are frameless by
+%   default (@1) and have no title, link or icons; a listing's own keys
+%   take precedence.}{\code{style=none}}
+\NewDocumentEnvironment { osglistingbox } { O{} }
+  {
+    \group_begin:
+    \__osglistings_setup:n {#1}
+    \exp_args:NV \__osglistings_box_begin:n \l__osglistings_boxlang_tl
+    \group_begin:
+    \keys_set:nn { osglistings }
+      {
+        style = none, title = {}, link = {}, fail = false, language = {},
+        paper-holes = false,
+      }
+    \normalfont
+  }
+  {
+    \group_end:
     \__osglistings_box_end:
     \group_end:
   }

@@ -1,0 +1,98 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage{osglistings}
+% osglistingbox frames arbitrary content. Icons and holes are drawn in the
+% box overlay, inside \OMIT; markers that count their own uses show
+% afterwards what was drawn.
+\newcount\LangShown
+\newcount\FailShown
+\newcount\HoleShown
+\DeclareOsgListingsLanguage{counted}{icon={\global\advance\LangShown by 1 }}
+\ExplSyntaxOn
+\cs_new_eq:NN \TestOrigHoles \__osglistings_overlay_holes:
+\cs_set_protected:Npn \__osglistings_overlay_holes:
+  {
+    \bool_if:NT \l__osglistings_paperholes_bool
+      { \global\advance\HoleShown by 1 \scan_stop: }
+    \TestOrigHoles
+  }
+\tl_new:N \g_test_papercolor_tl
+\cs_new_protected:Npn \ShowPaperColor
+  {
+    \extractcolorspec { osglistings@color@paper } \TestSpec
+    \tl_gset:No \g_test_papercolor_tl { \TestSpec }
+  }
+\cs_new_protected:Npn \TypePaperColor
+  { \TYPE { paper-color= \tl_to_str:N \g_test_papercolor_tl } }
+\ExplSyntaxOff
+\newcommand\ShowCounts{\TYPE{lang=\the\LangShown, fail=\the\FailShown, holes=\the\HoleShown}%
+  \global\LangShown=0 \global\FailShown=0 \global\HoleShown=0 }
+% Counts the frames actually drawn.
+\newcount\BoxOpened
+\ExplSyntaxOn
+\cs_new_eq:NN \TestOrigFramed \__osglistings_box_begin_framed:n
+\cs_set_protected:Npn \__osglistings_box_begin_framed:n #1
+  { \global\advance\BoxOpened by 1 \scan_stop: \TestOrigFramed {#1} }
+\ExplSyntaxOff
+\begin{document}
+\START
+
+% Verbatim material in the body: \verb and a Verbatim environment.
+\OMIT
+\begin{osglistingbox}[style=paper]
+  Text with \verb|#$%{| and
+\begin{Verbatim}
+} # % \end{osglistingbox}
+\end{Verbatim}
+\end{osglistingbox}
+\TIMO
+\TYPE{verbatim-body-done}\ShowCounts
+
+% Language icon from the language key, fail icon next to it.
+\OMIT
+\begin{osglistingbox}[style=editor, title={x.rs}, language=counted, fail,
+  fail-icon={\global\advance\FailShown by 1 }]
+  Body
+\end{osglistingbox}
+\TIMO
+\TYPE{editor-language-fail-done}\ShowCounts
+
+% Listings inside a box: frameless by default, without the box's title,
+% link or icons; a listing's own keys take precedence.
+\OMIT
+\begin{osglistingbox}[style=editor, title={outer}, language=counted, fail,
+  fail-icon={\global\advance\FailShown by 1 }]
+\begin{osglisting}{rust}
+fn a() {}
+\end{osglisting}
+\begin{osglisting}[style=plain, lang-icon={\global\advance\LangShown by 1 }]{rust}
+fn b() {}
+\end{osglisting}
+\end{osglistingbox}
+\TIMO
+\TYPE{nested-listings-done: boxes=\the\BoxOpened}\ShowCounts
+
+% No language: no icon.
+\OMIT
+\begin{osglistingbox}[style=plain]
+  Body
+\end{osglistingbox}
+\TIMO
+\TYPE{plain-no-language-done}\ShowCounts
+
+% Holes only with paper-holes; paper colour from paper-color.
+\OMIT
+\begin{osglistingbox}[style=paper, paper-holes, paper-color=red]
+  Body \ShowPaperColor
+\end{osglistingbox}
+\TIMO
+\TYPE{paper-holes-done}\TypePaperColor\ShowCounts
+\OMIT
+\begin{osglistingbox}[style=paper]
+  Body \ShowPaperColor
+\end{osglistingbox}
+\TIMO
+\TYPE{paper-default-done}\TypePaperColor\ShowCounts
+
+\END
+\end{document}

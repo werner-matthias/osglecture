@@ -1,2 +1,3 @@
 - add: repository handling
 - add: key + icon for broken code
+- add: osglistingbox
