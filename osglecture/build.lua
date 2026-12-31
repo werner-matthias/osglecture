@@ -3,7 +3,9 @@ module = "osglecture"
 
 maindir=".."
 
-checkdeps = { "../osgmodes", "../tagpax", "../langselect" }
+-- osglistings: listing-format-ltx-talk needs the repository version (marks
+-- entries of kind format), not the one TeX Live may have.
+checkdeps = { "../osgmodes", "../tagpax", "../langselect", "../osglistings" }
 
 textfiles = {
   "README.md",
