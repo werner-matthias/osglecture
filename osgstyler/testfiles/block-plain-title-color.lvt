@@ -1,0 +1,39 @@
+\input regression-test.tex
+\documentclass{article}
+\usepackage{osgstyler}
+% In the plain layout there is no head bar: the title stands on the body's
+% background and takes the bar colour (head-background), not the head
+% colour meant for text on the bar (default: background, i.e. invisible).
+\DeclareOsgColorPalette{plain-title-test}{
+  primary = {model=HTML, value=204070},
+  structure = {alias=primary},
+  text = {model=HTML, value=111111},
+  background = {model=HTML, value=FFFFFF},
+  accent = {model=HTML, value=FF0000}
+}
+\makeatletter
+\NewDocumentCommand\ProbeColor{m}{\TYPE{#1=\current@color}}
+\makeatother
+\DeclareOsgBlockInstance{pt-default}{}
+\NewOsgStyledEnvironment{ptdefault}{pt-default}{none}[1]{#1}
+\DeclareOsgBlockInstance{pt-nobar}{}
+\StyleOsgBlockInstance{pt-nobar}{head-background=none, head-color=accent}
+\NewOsgStyledEnvironment{ptnobar}{pt-nobar}{none}[1]{#1}
+\DeclareOsgBlockInstance{pt-titled}{traits={titlebar}}
+\NewOsgStyledEnvironment{pttitled}{pt-titled}{none}[1]{#1}
+\begin{document}
+\UseOsgColorPalette{plain-title-test}
+\START
+\ProbeColor{structure}{\color{\OsgColorName{structure}}\ProbeColor{structure}}
+\ProbeColor{background}{\color{\OsgColorName{background}}\ProbeColor{background}}
+\begin{ptdefault}{\ProbeColor{plain-default-title}}
+  Body
+\end{ptdefault}
+\begin{ptnobar}{\ProbeColor{plain-nobar-title}}
+  Body
+\end{ptnobar}
+\begin{pttitled}{\ProbeColor{titled-title}}
+  Body
+\end{pttitled}
+\END
+\end{document}

@@ -4393,15 +4393,28 @@ load babel
 %   when \pkg{tagpdf} is loaded, and the enclosing group restores it.}
 \cs_new_protected:Npn \__osgstyler_block_box_para_off:
   { \cs_if_exist_use:N \tagpdfparaOff }
-% \ldeen{Setzt den Blocktitel im Kopf-Font und in der Kopffarbe (wie beim
-%   \code{titled}-Layout), aber als gewöhnliche erste Absatzzeile.}{Typesets
-%   the block title in the head font and head colour (as in the \code{titled}
-%   layout), but as an ordinary first paragraph line.}
+% \ldeen{Setzt den Blocktitel im Kopf-Font als gewöhnliche erste
+%   Absatzzeile. Ohne Balken steht der Titel auf dem Grund des Inhalts; die
+%   Kopffarbe @1 (Vorgabe @2, für Text auf dem Balken gedacht) wäre dort
+%   unsichtbar. Er nimmt deshalb die Balkenfarbe @3 als Schriftfarbe, und
+%   nur ohne Balkenfarbe (@4) die Kopffarbe.}{Typesets the block title in
+%   the head font as an ordinary first paragraph line. Without a bar the
+%   title stands on the body's background; the head colour @1 (default @2,
+%   meant for text on the bar) would be invisible there. It therefore takes
+%   the bar colour @3 as its text colour, and the head colour only without
+%   a bar colour (@4).}{\code{head-color}}{\code{background}}
+%   {\code{head-background}}{\code{none}}
+\cs_new:Npn \__osgstyler_block_plain_title_color:
+  {
+    \str_if_eq:VnTF \l__osgstyler_block_head_bg_tl { none }
+      { \l__osgstyler_block_head_fg_tl }
+      { \l__osgstyler_block_head_bg_tl }
+  }
 \cs_new_protected:Npn \__osgstyler_block_plain_title:
   {
     \tl_if_empty:NF \l__osgstyler_block_title_tl
       {
-        { \color { \OsgColorName{ \l__osgstyler_block_head_fg_tl } }
+        { \color { \OsgColorName{ \__osgstyler_block_plain_title_color: } }
           \l__osgstyler_block_head_font_tl
           \l__osgstyler_block_title_tl \par }
         \nobreak
@@ -5007,6 +5020,24 @@ load babel
     \group_end:
   }
 
+% \ldeen{Ob eine \sarg{Spezifikation} den Inhalt zeigt. Mit
+% \pkg*{osgmodes} entscheidet @1 -- derselbe Test wie bei
+% \cs{uncover} in den Langformen: ein Modusausdruck wird ausgewertet,
+% eine Folienangabe wie \code{<2->} (die nur ein Overlay-Backend erfüllen
+% kann) zeigt den Inhalt; ohne sie bleibt es beim reinen Modustest @2.}
+% {Whether a \sarg{specification} shows the content. With
+% \pkg*{osgmodes} @1 decides -- the same test as for \cs{uncover} in the
+% long forms: a mode expression is evaluated, a slide specification such
+% as \code{<2->} (which only an overlay backend can honour) shows the
+% content; without it the plain mode test @2 remains.}
+% {\cs{osglecture_modes_if_reveal:nT}}{\cs{IfLectureModeT}}
+\cs_new_protected:Npn \__osgstyler_if_reveal:nT #1#2
+  {
+    \cs_if_exist:NTF \osglecture_modes_if_reveal:nT
+      { \osglecture_modes_if_reveal:nT {#1} {#2} }
+      { \IfLectureModeT {#1} {#2} }
+  }
+
 % \ldeen*{Ist @1 (aus \pkg*{osgmodes}) beim Aufruf bereits
 % geladen, bekommt das erzeugte Environment zusätzlich eine führende
 % \cs{d<>}-Spezifikation: ein inaktiver Modus unterdrückt die Ausgabe
@@ -5031,7 +5062,7 @@ load babel
     \IfNoValueTF {#4}
       { \__osgstyler_styled_env_begin:nnnnn {#1}{#2}{#3}{#5}{#6} }
       {
-        \IfLectureModeT {#4}
+        \__osgstyler_if_reveal:nT {#4}
           { \__osgstyler_styled_env_begin:nnnnn {#1}{#2}{#3}{#5}{#6} }
       }
   }
@@ -5102,19 +5133,19 @@ load babel
                             \tl_set:Ne \l__osgstyler_styled_env_title_tl
                               {
                                 \exp_not:c { __osgstyler_styled_env_title_apply_#1:n }
-                                  {##2}
+                                  { \exp_not:n {##2} }
                               }
                             \__osgstyler_styled_env_freetitle_render:nnn {#2}
                               { \tl_use:N \l__osgstyler_styled_env_title_tl } {##3}
                           }
                           {
-                            \IfLectureModeT {##1}
+                            \__osgstyler_if_reveal:nT {##1}
                               {
                                 \tl_set:Ne \l__osgstyler_styled_env_title_tl
                                   {
                                     \exp_not:c
                                       { __osgstyler_styled_env_title_apply_#1:n }
-                                      {##2}
+                                      { \exp_not:n {##2} }
                                   }
                                 \__osgstyler_styled_env_freetitle_render:nnn {#2}
                                   { \tl_use:N \l__osgstyler_styled_env_title_tl } {##3}
@@ -5127,7 +5158,7 @@ load babel
                     \NewDocumentEnvironment {#1} { m +b }
                       {
                         \tl_set:Ne \l__osgstyler_styled_env_title_tl
-                          { \exp_not:c { __osgstyler_styled_env_title_apply_#1:n } {##1} }
+                          { \exp_not:c { __osgstyler_styled_env_title_apply_#1:n } { \exp_not:n {##1} } }
                         \__osgstyler_styled_env_freetitle_render:nnn {#2}
                           { \tl_use:N \l__osgstyler_styled_env_title_tl } {##2}
                       }
@@ -5147,19 +5178,19 @@ load babel
                             \tl_set:Ne \l__osgstyler_styled_env_title_tl
                               {
                                 \exp_not:c { __osgstyler_styled_env_title_apply_#1:nn }
-                                  {##2}{##3}
+                                  { \exp_not:n {##2} }{ \exp_not:n {##3} }
                               }
                             \__osgstyler_styled_env_freetitle_render:nnn {#2}
                               { \tl_use:N \l__osgstyler_styled_env_title_tl } {##4}
                           }
                           {
-                            \IfLectureModeT {##1}
+                            \__osgstyler_if_reveal:nT {##1}
                               {
                                 \tl_set:Ne \l__osgstyler_styled_env_title_tl
                                   {
                                     \exp_not:c
                                       { __osgstyler_styled_env_title_apply_#1:nn }
-                                      {##2}{##3}
+                                      { \exp_not:n {##2} }{ \exp_not:n {##3} }
                                   }
                                 \__osgstyler_styled_env_freetitle_render:nnn {#2}
                                   { \tl_use:N \l__osgstyler_styled_env_title_tl } {##4}
@@ -5174,7 +5205,7 @@ load babel
                         \tl_set:Ne \l__osgstyler_styled_env_title_tl
                           {
                             \exp_not:c { __osgstyler_styled_env_title_apply_#1:nn }
-                              {##1}{##2}
+                              { \exp_not:n {##1} }{ \exp_not:n {##2} }
                           }
                         \__osgstyler_styled_env_freetitle_render:nnn {#2}
                           { \tl_use:N \l__osgstyler_styled_env_title_tl } {##3}
@@ -5195,19 +5226,19 @@ load babel
                             \tl_set:Ne \l__osgstyler_styled_env_title_tl
                               {
                                 \exp_not:c { __osgstyler_styled_env_title_apply_#1:nnn }
-                                  {##2}{##3}{##4}
+                                  { \exp_not:n {##2} }{ \exp_not:n {##3} }{ \exp_not:n {##4} }
                               }
                             \__osgstyler_styled_env_freetitle_render:nnn {#2}
                               { \tl_use:N \l__osgstyler_styled_env_title_tl } {##5}
                           }
                           {
-                            \IfLectureModeT {##1}
+                            \__osgstyler_if_reveal:nT {##1}
                               {
                                 \tl_set:Ne \l__osgstyler_styled_env_title_tl
                                   {
                                     \exp_not:c
                                       { __osgstyler_styled_env_title_apply_#1:nnn }
-                                      {##2}{##3}{##4}
+                                      { \exp_not:n {##2} }{ \exp_not:n {##3} }{ \exp_not:n {##4} }
                                   }
                                 \__osgstyler_styled_env_freetitle_render:nnn {#2}
                                   { \tl_use:N \l__osgstyler_styled_env_title_tl } {##5}
@@ -5222,7 +5253,7 @@ load babel
                         \tl_set:Ne \l__osgstyler_styled_env_title_tl
                           {
                             \exp_not:c { __osgstyler_styled_env_title_apply_#1:nnn }
-                              {##1}{##2}{##3}
+                              { \exp_not:n {##1} }{ \exp_not:n {##2} }{ \exp_not:n {##3} }
                           }
                         \__osgstyler_styled_env_freetitle_render:nnn {#2}
                           { \tl_use:N \l__osgstyler_styled_env_title_tl } {##4}
@@ -5282,7 +5313,7 @@ load babel
     \IfNoValueTF {#3}
       { \__osgstyler_block_render_bound:nnnn {#1}{#2}{#4}{#5} }
       {
-        \IfLectureModeT {#3}
+        \__osgstyler_if_reveal:nT {#3}
           { \__osgstyler_block_render_bound:nnnn {#1}{#2}{#4}{#5} }
       }
   }
@@ -5604,7 +5635,7 @@ load babel
     \IfNoValueTF {#2}
       { \__osgstyler_attributed_env_begin:nnn {#1}{#3}{#4} }
       {
-        \IfLectureModeT {#2}
+        \__osgstyler_if_reveal:nT {#2}
           { \__osgstyler_attributed_env_begin:nnn {#1}{#3}{#4} }
       }
   }

@@ -1,2 +1,4 @@
+- fix: \MakeOverlayAwareCommand for commands with after-hook
+- fix: <mode:0>
 - add lecturemode* für verbatim 
 - add onlyenv, uncoverenv, visibleenv, and invisibleenv

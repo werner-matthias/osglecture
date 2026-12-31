@@ -5,4 +5,17 @@ counter-after-active-and-inactive=1
 maquote-active=shown
 quote-active=shown
 mastheorem-nomode=shown
+mastheorem-slides-spec=shown
+maquote-slides-spec=shown
+quote-slides-spec=shown
+block-slides-spec=shown
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <7> on input line ....
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <5> on input line ....
+exampleblock-article-2=shown
+block-textbf-title=shown
+block-emph-title-spec=shown
+title-arg=\textbf {B}
+matwo-textbf-titles=shown
 done

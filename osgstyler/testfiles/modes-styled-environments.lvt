@@ -19,6 +19,9 @@
 \NewOsgStyledEnvironment{mastheorem}{ma-block}{ma-number}{Theorem}
 \NewOsgAttributedEnvironment{maquote}{ma-block}
 \UseOsgStandardBlockEnvironments
+\NewOsgStyledEnvironment{matwo}{ma-block}{none}[2]{#1 / #2}
+% Robust text commands in a title argument are not expanded on the way.
+\NewDocumentCommand\ProbeTitle{m}{\TYPE{title-arg=\detokenize{#1}}}
 
 \begin{document}
 \UseOsgColorPalette{modes-styled-env-test}
@@ -47,6 +50,39 @@
 \begin{mastheorem}
   \TYPE{mastheorem-nomode=shown}
 \end{mastheorem}
+% Slide specifications (only an overlay backend can honour them) show
+% the content in a long form, as \uncover does there; a mode-qualified
+% beamer specification is evaluated per mode (article:0 hides).
+\begin{mastheorem}<2->
+  \TYPE{mastheorem-slides-spec=shown}
+\end{mastheorem}
+\begin{maquote}<3>
+  \TYPE{maquote-slides-spec=shown}
+\end{maquote}
+\begin{quote}<1-2>
+  \TYPE{quote-slides-spec=shown}
+\end{quote}
+\begin{block}<2->{Titel}
+  \TYPE{block-slides-spec=shown}
+\end{block}
+\begin{alertblock}<presentation>{Titel}
+  \TYPE{alertblock-presentation=shown}
+\end{alertblock}
+\begin{exampleblock}<presentation:4|article:0>{Titel}
+  \TYPE{exampleblock-article-0=shown}
+\end{exampleblock}
+\begin{exampleblock}<presentation:0|article:2->{Titel}
+  \TYPE{exampleblock-article-2=shown}
+\end{exampleblock}
+\begin{block}{Größter \textbf{Vorteil}}
+  \TYPE{block-textbf-title=shown}
+\end{block}
+\begin{block}<2->{\emph{X} und \textit{Y}}
+  \TYPE{block-emph-title-spec=shown}
+\end{block}
+\begin{matwo}{\textbf{A}}{\ProbeTitle{\textbf{B}}}
+  \TYPE{matwo-textbf-titles=shown}
+\end{matwo}
 \TYPE{done}
 \END
 \end{document}
